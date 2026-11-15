@@ -24,6 +24,20 @@
         <activity
             android:name=".ui.record.detail.RecordDetailActivity"
             android:exported="false" />
+        <meta-data
+            android:name="com.naver.maps.map.NCP_KEY_ID"
+            android:value="${NCP_KEY_ID}" />
+
+        <activity
+            android:name=".ui.radar.RadarActivity"
+            android:exported="true"
+            android:label="레이더 테스트"
+            android:screenOrientation="portrait">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
     </application>
 
 </manifest>
