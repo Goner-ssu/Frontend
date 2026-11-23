@@ -2,7 +2,6 @@ package com.radar.app.data.model;
 
 import java.util.List;
 
-// 끝난 약속 하나
 public class Appointment {
 
     private int id;                         // 구분용 번호
@@ -27,6 +26,8 @@ public class Appointment {
     public int getId() { return id; }
     public String getTitle() { return title; }
     public int getMonth() { return month; }
+    public String getTime() { return time; }
+    public String getPlace() { return place; }
     public List<Participant> getParticipants() { return participants; }
 
     public String getDateTimePlace() {

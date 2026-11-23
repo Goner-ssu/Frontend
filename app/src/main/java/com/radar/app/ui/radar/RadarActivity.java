@@ -27,6 +27,15 @@ import com.naver.maps.map.overlay.Marker;
 import com.naver.maps.map.util.MarkerIcons;
 import com.radar.app.R;
 
+import com.radar.app.data.DummyData;
+import com.radar.app.data.model.Appointment;
+import com.radar.app.data.model.RadarMember;
+
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
 public class RadarActivity extends AppCompatActivity implements OnMapReadyCallback {
 
     public static final String EXTRA_APPOINTMENT_ID = "appointment_id";
@@ -34,6 +43,8 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
     private static final LatLng DESTINATION = new LatLng(37.4979, 127.0276);
 
     private NaverMap naverMap;
+    private Appointment appointment;
+    private List<RadarMember> members;
 
     public static void start(Context context, int appointmentId) {
         Intent intent = new Intent(context, RadarActivity.class);
@@ -52,29 +63,38 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
-
+        appointment = DummyData.getRadarAppointment();
+        members = DummyData.getRadarMembers();
         findViewById(R.id.btn_back).setOnClickListener(v -> finish());
 
+        showAppointmentInfo();
         addMemberAvatars();
         setupMap();
     }
+    private void showAppointmentInfo() {
+        TextView tvTitle = findViewById(R.id.tv_title);
+        TextView tvPlace = findViewById(R.id.tv_place);
+        TextView tvTimeInfo = findViewById(R.id.tv_time_info);
 
+        String now = new SimpleDateFormat("HH:mm", Locale.KOREA).format(new Date());
+
+        tvTitle.setText(appointment.getTitle());
+        tvPlace.setText(appointment.getPlace());
+        tvTimeInfo.setText(appointment.getTime() + " 약속 · 지금 " + now);
+    }
     private void addMemberAvatars() {
         LinearLayout layoutMembers = findViewById(R.id.layout_members);
         LayoutInflater inflater = LayoutInflater.from(this);
 
-        String[] names = {"민수", "나", "지현", "준호"};
-        int[] colors = {R.color.member_1, R.color.member_2, R.color.member_3, R.color.member_4};
-
-        for (int i = 0; i < names.length; i++) {
+        for (RadarMember member : members) {
             View item = inflater.inflate(R.layout.item_radar_member, layoutMembers, false);
 
             View circle = item.findViewById(R.id.view_circle);
             TextView tvName = item.findViewById(R.id.tv_name);
 
-            int color = ContextCompat.getColor(this, colors[i]);
+            int color = ContextCompat.getColor(this, member.getColorResId());
             circle.setBackgroundTintList(ColorStateList.valueOf(color));
-            tvName.setText(names[i]);
+            tvName.setText(member.getName());
 
             layoutMembers.addView(item);
         }
