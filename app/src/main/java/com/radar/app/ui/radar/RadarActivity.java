@@ -61,6 +61,7 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
     private MaterialButton btnMain;
     private List<Marker> memberMarkers = new ArrayList<>();
     private boolean isDeparted = false;
+    private int selectedPostpone = 20;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -81,7 +82,7 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
             if (!isDeparted) {
                 showDepartSheet();
             } else {
-                Toast.makeText(this, "준비 중이에요", Toast.LENGTH_SHORT).show();
+                showPostponeSheet();
             }
         });
         showAppointmentInfo();
@@ -222,6 +223,79 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
         int appointmentMinutes = Integer.parseInt(parts[0]) * 60 + Integer.parseInt(parts[1]);
 
         return Math.max(appointmentMinutes - nowMinutes, 0);
+    }
+    private void showPostponeSheet() {
+        BottomSheetDialog dialog = new BottomSheetDialog(this);
+        View view = getLayoutInflater().inflate(R.layout.sheet_postpone, null);
+        dialog.setContentView(view);
+
+        View[] chips = {
+                view.findViewById(R.id.chip_10),
+                view.findViewById(R.id.chip_20),
+                view.findViewById(R.id.chip_30)
+        };
+        TextView[] tvChipMinutes = {
+                view.findViewById(R.id.tv_chip_10),
+                view.findViewById(R.id.tv_chip_20),
+                view.findViewById(R.id.tv_chip_30)
+        };
+        TextView[] tvChipTimes = {
+                view.findViewById(R.id.tv_chip_10_time),
+                view.findViewById(R.id.tv_chip_20_time),
+                view.findViewById(R.id.tv_chip_30_time)
+        };
+        int[] options = {10, 20, 30};
+
+        TextView tvCurrentTime = view.findViewById(R.id.tv_current_time);
+        TextView tvNewTime = view.findViewById(R.id.tv_new_time);
+        MaterialButton btnSend = view.findViewById(R.id.btn_send_postpone);
+
+        tvCurrentTime.setText(appointment.getTime());
+        tvCurrentTime.setPaintFlags(tvCurrentTime.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
+
+        for (int i = 0; i < chips.length; i++) {
+            tvChipTimes[i].setText(addMinutes(appointment.getTime(), options[i]));
+
+            int minutes = options[i];
+            chips[i].setOnClickListener(v -> {
+                selectedPostpone = minutes;
+                updatePostponeSheet(chips, tvChipMinutes, options, tvNewTime, btnSend);
+            });
+        }
+
+        updatePostponeSheet(chips, tvChipMinutes, options, tvNewTime, btnSend);
+
+        btnSend.setOnClickListener(v -> {
+            dialog.dismiss();
+            Toast.makeText(this, selectedPostpone + "분 미루기 요청을 보냈어요", Toast.LENGTH_SHORT).show();
+        });
+
+        dialog.show();
+    }
+
+    private void updatePostponeSheet(View[] chips, TextView[] tvChipMinutes, int[] options,
+                                     TextView tvNewTime, MaterialButton btnSend) {
+        for (int i = 0; i < chips.length; i++) {
+            if (options[i] == selectedPostpone) {
+                chips[i].setBackgroundResource(R.drawable.bg_postpone_chip_selected);
+                tvChipMinutes[i].setTextColor(ContextCompat.getColor(this, R.color.orange));
+            } else {
+                chips[i].setBackgroundResource(R.drawable.bg_postpone_chip);
+                tvChipMinutes[i].setTextColor(ContextCompat.getColor(this, R.color.text_main));
+            }
+        }
+
+        tvNewTime.setText(addMinutes(appointment.getTime(), selectedPostpone));
+        btnSend.setText(selectedPostpone + "분 미루기 요청 보내기");
+    }
+
+    private String addMinutes(String time, int minutes) {
+        String[] parts = time.split(":");
+        Calendar calendar = Calendar.getInstance();
+        calendar.set(Calendar.HOUR_OF_DAY, Integer.parseInt(parts[0]));
+        calendar.set(Calendar.MINUTE, Integer.parseInt(parts[1]));
+        calendar.add(Calendar.MINUTE, minutes);
+        return new SimpleDateFormat("HH:mm", Locale.KOREA).format(calendar.getTime());
     }
 
     private void setupMap() {
