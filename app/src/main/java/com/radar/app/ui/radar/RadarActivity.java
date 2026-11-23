@@ -184,6 +184,45 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
             marker.setMap(naverMap);
         }
     }
+    private void showPokeSheet(RadarMember member) {
+        BottomSheetDialog dialog = new BottomSheetDialog(this);
+        View view = getLayoutInflater().inflate(R.layout.sheet_poke, null);
+        dialog.setContentView(view);
+
+        View avatar = view.findViewById(R.id.view_poke_avatar);
+        TextView tvName = view.findViewById(R.id.tv_poke_name);
+        TextView tvMove = view.findViewById(R.id.tv_poke_move);
+        TextView tvRemain = view.findViewById(R.id.tv_poke_remain);
+        TextView tvDesc = view.findViewById(R.id.tv_poke_desc);
+        TextView tvCount = view.findViewById(R.id.tv_poke_count);
+        View card = view.findViewById(R.id.layout_poke_card);
+
+        int color = ContextCompat.getColor(this, member.getColorResId());
+        avatar.setBackgroundTintList(ColorStateList.valueOf(color));
+        tvName.setText(member.getName());
+        tvMove.setText("이동 중 · " + member.getDepartTime() + " 출발");
+        tvRemain.setText(getMinutesLeft() + "분");
+        tvDesc.setText(member.getName() + "님을 재촉해요");
+        tvCount.setText("x" + member.getPokeCount());
+
+        card.setOnClickListener(v -> {
+            member.addPoke();
+            tvCount.setText("x" + member.getPokeCount());
+            Toast.makeText(this, member.getName() + "님을 콕 찔렀어요!", Toast.LENGTH_SHORT).show();
+        });
+
+        dialog.show();
+    }
+
+    private int getMinutesLeft() {
+        Calendar now = Calendar.getInstance();
+        int nowMinutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
+
+        String[] parts = appointment.getTime().split(":");
+        int appointmentMinutes = Integer.parseInt(parts[0]) * 60 + Integer.parseInt(parts[1]);
+
+        return Math.max(appointmentMinutes - nowMinutes, 0);
+    }
 
     private void setupMap() {
         FragmentManager fm = getSupportFragmentManager();
@@ -218,7 +257,12 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
             int color = ContextCompat.getColor(this, member.getColorResId());
             marker.setIcon(createCircleIcon(color));
             marker.setAnchor(new PointF(0.5f, 0.5f));
-
+            if (!member.isMe()) {
+                marker.setOnClickListener(overlay -> {
+                    showPokeSheet(member);
+                    return true;
+                });
+            }
             memberMarkers.add(marker);
         }
     }

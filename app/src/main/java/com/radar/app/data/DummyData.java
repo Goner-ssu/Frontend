@@ -69,10 +69,10 @@ public class DummyData {
 
     public static List<RadarMember> getRadarMembers() {
         List<RadarMember> list = new ArrayList<>();
-        list.add(new RadarMember("민수", R.color.member_1, 37.5060, 127.0220, false));
-        list.add(new RadarMember("나", R.color.member_2, 37.4850, 127.0300, true));
-        list.add(new RadarMember("지현", R.color.member_3, 37.4990, 127.0400, false));
-        list.add(new RadarMember("준호", R.color.member_4, 37.4800, 127.0050, false));
+        list.add(new RadarMember("민수", R.color.member_1, 37.5010, 127.0245, false, "18:35"));
+        list.add(new RadarMember("나", R.color.member_2, 37.4945, 127.0290, true, ""));
+        list.add(new RadarMember("지현", R.color.member_3, 37.4985, 127.0330, false, "18:40"));
+        list.add(new RadarMember("준호", R.color.member_4, 37.4930, 127.0215, false, "18:31"));
         return list;
     }
 }
