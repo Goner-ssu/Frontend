@@ -43,6 +43,13 @@ import com.naver.maps.geometry.LatLngBounds;
 import com.naver.maps.map.CameraUpdate;
 import com.naver.maps.map.overlay.OverlayImage;
 
+import android.widget.NumberPicker;
+import android.widget.Toast;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.button.MaterialButton;
+import java.util.ArrayList;
+import java.util.Calendar;
+
 public class RadarActivity extends AppCompatActivity implements OnMapReadyCallback {
 
 
@@ -51,6 +58,9 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
     private NaverMap naverMap;
     private Appointment appointment;
     private List<RadarMember> members;
+    private MaterialButton btnMain;
+    private List<Marker> memberMarkers = new ArrayList<>();
+    private boolean isDeparted = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -66,7 +76,14 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
         appointment = DummyData.getRadarAppointment();
         members = DummyData.getRadarMembers();
         findViewById(R.id.btn_back).setOnClickListener(v -> finish());
-
+        btnMain = findViewById(R.id.btn_main);
+        btnMain.setOnClickListener(v -> {
+            if (!isDeparted) {
+                showDepartSheet();
+            } else {
+                Toast.makeText(this, "준비 중이에요", Toast.LENGTH_SHORT).show();
+            }
+        });
         showAppointmentInfo();
         addMemberAvatars();
         setupMap();
@@ -97,6 +114,74 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
             tvName.setText(member.getName());
 
             layoutMembers.addView(item);
+        }
+    }
+    private void showDepartSheet() {
+        BottomSheetDialog dialog = new BottomSheetDialog(this);
+        View view = getLayoutInflater().inflate(R.layout.sheet_depart, null);
+        dialog.setContentView(view);
+
+        NumberPicker pickerHour = view.findViewById(R.id.picker_hour);
+        NumberPicker pickerMinute = view.findViewById(R.id.picker_minute);
+        TextView tvArrivalTime = view.findViewById(R.id.tv_arrival_time);
+        TextView tvArrivalDiff = view.findViewById(R.id.tv_arrival_diff);
+        MaterialButton btnDepart = view.findViewById(R.id.btn_depart);
+
+        pickerHour.setMinValue(0);
+        pickerHour.setMaxValue(11);
+
+        pickerMinute.setMinValue(0);
+        pickerMinute.setMaxValue(5);
+        pickerMinute.setDisplayedValues(new String[]{"0", "10", "20", "30", "40", "50"});
+        pickerMinute.setValue(1);
+
+        updateArrivalTime(pickerHour, pickerMinute, tvArrivalTime, tvArrivalDiff);
+
+        pickerHour.setOnValueChangedListener((picker, oldVal, newVal) ->
+                updateArrivalTime(pickerHour, pickerMinute, tvArrivalTime, tvArrivalDiff));
+        pickerMinute.setOnValueChangedListener((picker, oldVal, newVal) ->
+                updateArrivalTime(pickerHour, pickerMinute, tvArrivalTime, tvArrivalDiff));
+
+        btnDepart.setOnClickListener(v -> {
+            dialog.dismiss();
+            depart();
+        });
+
+        dialog.show();
+    }
+
+    private void updateArrivalTime(NumberPicker pickerHour, NumberPicker pickerMinute,
+                                   TextView tvArrivalTime, TextView tvArrivalDiff) {
+        int travelMinutes = pickerHour.getValue() * 60 + pickerMinute.getValue() * 10;
+
+        Calendar arrival = Calendar.getInstance();
+        arrival.add(Calendar.MINUTE, travelMinutes);
+        tvArrivalTime.setText(new SimpleDateFormat("HH:mm", Locale.KOREA).format(arrival.getTime()));
+
+        String[] parts = appointment.getTime().split(":");
+        int appointmentMinutes = Integer.parseInt(parts[0]) * 60 + Integer.parseInt(parts[1]);
+        int arrivalMinutes = arrival.get(Calendar.HOUR_OF_DAY) * 60 + arrival.get(Calendar.MINUTE);
+        int diff = appointmentMinutes - arrivalMinutes;
+
+        if (diff > 0) {
+            tvArrivalDiff.setText("약속보다 " + diff + "분 일찍 도착해요");
+        } else if (diff == 0) {
+            tvArrivalDiff.setText("약속 시간에 딱 맞춰 도착해요");
+        } else {
+            tvArrivalDiff.setText("약속보다 " + (-diff) + "분 늦게 도착해요");
+        }
+    }
+
+    private void depart() {
+        isDeparted = true;
+
+        btnMain.setText("제발 시간 미뤄주세요");
+        btnMain.setIconResource(R.drawable.ic_clock);
+        btnMain.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
+        btnMain.setIconTint(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.white)));
+
+        for (Marker marker : memberMarkers) {
+            marker.setMap(naverMap);
         }
     }
 
@@ -134,7 +219,7 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
             marker.setIcon(createCircleIcon(color));
             marker.setAnchor(new PointF(0.5f, 0.5f));
 
-            marker.setMap(naverMap);
+            memberMarkers.add(marker);
         }
     }
     private void fitCameraToAll(NaverMap naverMap) {
