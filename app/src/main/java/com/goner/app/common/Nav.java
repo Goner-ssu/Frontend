@@ -1,8 +1,17 @@
 package com.goner.app.common;
 
+import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 
-// 다른 팀원이 만드는 화면으로 가는 입구. 지금은 비어 있음 (마이페이지에서 호출만 함)
+import com.goner.app.AccountActions;
+import com.goner.app.ConfirmDialog;
+import com.goner.app.ProfileEditActivity;
+import com.goner.app.R;
+import com.goner.app.TermsActivity;
+import com.goner.app.WithdrawActivity;
+
+// 마이페이지에서 팀원(이가희)이 만든 화면으로 가는 입구
 public final class Nav {
 
     // openTerms type
@@ -13,19 +22,22 @@ public final class Nav {
     private Nav() {
     }
 
-    // TODO 프로필 수정 화면 (담당 팀원)
     public static void openEditProfile(Context context) {
+        context.startActivity(new Intent(context, ProfileEditActivity.class));
     }
 
-    // TODO 로그아웃 확인 팝업 (담당 팀원)
-    public static void openLogoutDialog(Context context) {
+    // 팀원 확인 팝업 → 로그아웃 후 로그인 화면
+    public static void openLogoutDialog(Activity activity) {
+        ConfirmDialog.show(activity, R.string.mypage2_logout, R.string.mypage2_logoutex,
+                R.string.mypage2_logoutbutton, v -> AccountActions.logout(activity));
     }
 
-    // TODO 약관 화면 (담당 팀원). type = TERMS_SERVICE / TERMS_PRIVACY / TERMS_LOCATION
+    // 지금은 위치정보 약관 화면 하나뿐이라 type 상관없이 그 화면 (나머지 약관은 팀원이 만들면 나누기)
     public static void openTerms(Context context, String type) {
+        context.startActivity(new Intent(context, TermsActivity.class));
     }
 
-    // TODO 회원탈퇴 화면 (담당 팀원)
     public static void openWithdraw(Context context) {
+        context.startActivity(new Intent(context, WithdrawActivity.class));
     }
 }

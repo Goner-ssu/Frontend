@@ -18,11 +18,11 @@ public class NotificationRepo {
 
     private final FirebaseFirestore db = FirebaseFirestore.getInstance();
 
-    // 초대받고 아직 수락 안 한 약속 (participants/{나}.status == invited)
+    // 초대받고 아직 응답 안 한 약속 (participants/{나} 문서는 있는데 status 가 없음)
     public Task<List<Appointment>> listInvites(String uid) {
         return db.collection(DbPaths.APPOINTMENTS)
                 .whereArrayContains("participantUids", uid)
-                .whereEqualTo("status", DbValues.APPOINTMENT_PENDING)
+                .whereEqualTo("status", DbValues.APPOINTMENT_WAITING)
                 .get()
                 .continueWithTask(task -> {
                     List<Appointment> all = task.getResult().toObjects(Appointment.class);
@@ -36,8 +36,8 @@ public class NotificationRepo {
                         List<Object> docs = t.getResult();
                         List<Appointment> invited = new ArrayList<>();
                         for (int i = 0; i < all.size(); i++) {
-                            String status = ((DocumentSnapshot) docs.get(i)).getString("status");
-                            if (DbValues.PARTICIPANT_INVITED.equals(status)) invited.add(all.get(i));
+                            DocumentSnapshot me = (DocumentSnapshot) docs.get(i);
+                            if (me.exists() && me.getString("status") == null) invited.add(all.get(i));
                         }
                         return invited;
                     });

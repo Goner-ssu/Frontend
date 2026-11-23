@@ -11,7 +11,7 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.goner.app.R;
-import com.goner.app.auth.LoginActivity;
+import com.goner.app.LoginActivity;
 import com.goner.app.common.AvatarView;
 import com.goner.app.common.InviteLink;
 import com.goner.app.data.model.User;

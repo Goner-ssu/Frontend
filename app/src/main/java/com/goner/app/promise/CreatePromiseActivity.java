@@ -106,10 +106,12 @@ public class CreatePromiseActivity extends AppCompatActivity {
         draft.placeLng = a.getPlaceLng();
         draft.penalty_type = a.getPenaltyType();
         draft.penalty_text = a.getPenaltyText();
+        draft.penaltyChoice = AppointmentDraft.choiceOf(a.getPenaltyType(), a.getPenaltyText(),
+                getString(R.string.penalty_meal), getString(R.string.penalty_coffee));
         // 친구 칸은 보여주기만 (방장, 거절한 사람 빼고)
         draft.selectedFriends.clear();
         for (Participant p : participants) {
-            if (p.getUid().equals(a.getHostUid()) || DbValues.PARTICIPANT_REJECTED.equals(p.getStatus())) continue;
+            if (p.getUid().equals(a.getHostUid()) || DbValues.PARTICIPANT_DECLINED.equals(p.getStatus())) continue;
             Friend f = new Friend();
             f.setFriendUid(p.getUid());
             f.setNickname(p.getNickname());

@@ -1,26 +1,22 @@
 package com.goner.app.data;
 
-// DB에 들어가는 값(상태, 벌칙 종류)은 여기 모아 둠 (팀 ERD 기준)
+// DB에 들어가는 값(상태, 벌칙 종류)은 여기 모아 둠 (팀 ERD 최신본 기준)
 public final class DbValues {
 
     private DbValues() {
     }
 
-    // appointments.status
-    public static final String APPOINTMENT_PENDING = "pending";     // 수락 대기
-    public static final String APPOINTMENT_CONFIRMED = "confirmed"; // 모두 수락
-    public static final String APPOINTMENT_ONGOING = "ongoing";
-    public static final String APPOINTMENT_ENDED = "ended";
-    public static final String APPOINTMENT_CANCELED = "canceled";
+    // appointments.status (ACTIVE/ENDED 로 바꾸는 건 레이더·서버 담당)
+    public static final String APPOINTMENT_WAITING = "WAITING"; // 시작 전 (초대 응답 대기 포함)
+    public static final String APPOINTMENT_ACTIVE = "ACTIVE";
+    public static final String APPOINTMENT_ENDED = "ENDED";
 
-    // participants.status (출발·도착 관련 값은 레이더 담당이 추가)
-    public static final String PARTICIPANT_INVITED = "invited";
-    public static final String PARTICIPANT_JOINED = "joined";
-    public static final String PARTICIPANT_REJECTED = "rejected";
+    // participants.status. 초대만 받고 아직 응답 안 했으면 status 없음(null)
+    public static final String PARTICIPANT_JOINED = "JOINED";
+    public static final String PARTICIPANT_DECLINED = "DECLINED";
 
-    // penalty_type
-    public static final String PENALTY_MEAL = "meal";
-    public static final String PENALTY_COFFEE = "coffee";
-    public static final String PENALTY_CUSTOM = "custom";
-    public static final String PENALTY_NONE = "none";
+    // penalty_type. 벌칙 없음은 null
+    public static final String PENALTY_PER_MINUTE = "PER_MINUTE";
+    public static final String PENALTY_LAST_PLACE = "LAST_PLACE";
+    public static final String PENALTY_CUSTOM = "CUSTOM";
 }

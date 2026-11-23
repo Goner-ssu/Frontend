@@ -78,7 +78,7 @@ public class MyPageFragment extends Fragment {
         view.findViewById(R.id.row_share_link).setOnClickListener(v -> {
             if (friendCode != null) InviteLink.shareFriend(requireContext(), friendCode);
         });
-        view.findViewById(R.id.row_logout).setOnClickListener(v -> Nav.openLogoutDialog(requireContext()));
+        view.findViewById(R.id.row_logout).setOnClickListener(v -> Nav.openLogoutDialog(requireActivity()));
         view.findViewById(R.id.row_terms_service).setOnClickListener(v -> Nav.openTerms(requireContext(), Nav.TERMS_SERVICE));
         view.findViewById(R.id.row_terms_privacy).setOnClickListener(v -> Nav.openTerms(requireContext(), Nav.TERMS_PRIVACY));
         view.findViewById(R.id.row_terms_location).setOnClickListener(v -> Nav.openTerms(requireContext(), Nav.TERMS_LOCATION));

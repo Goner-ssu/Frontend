@@ -1,5 +1,6 @@
 package com.goner.app.promise;
 
+import com.goner.app.data.DbValues;
 import com.goner.app.data.model.Friend;
 import com.google.firebase.Timestamp;
 
@@ -19,6 +20,21 @@ public class AppointmentDraft {
     public double placeLat;
     public double placeLng;
     public List<Friend> selectedFriends = new ArrayList<>();
-    public String penalty_type;
+    public String penalty_type; // DbValues.PENALTY_..., 벌칙 없음이면 null
     public String penalty_text;
+
+    // 벌칙 화면에서 고른 카드 (DB 에는 안 들어감. 밥·커피가 둘 다 LAST_PLACE 라 따로 기억)
+    public static final String CHOICE_MEAL = "meal";
+    public static final String CHOICE_COFFEE = "coffee";
+    public static final String CHOICE_CUSTOM = "custom";
+    public static final String CHOICE_NONE = "none";
+    public String penaltyChoice;
+
+    // 수정할 때 DB 값 보고 어떤 카드였는지 되살림
+    public static String choiceOf(String type, String text, String mealText, String coffeeText) {
+        if (type == null) return CHOICE_NONE;
+        if (DbValues.PENALTY_LAST_PLACE.equals(type) && mealText.equals(text)) return CHOICE_MEAL;
+        if (DbValues.PENALTY_LAST_PLACE.equals(type) && coffeeText.equals(text)) return CHOICE_COFFEE;
+        return CHOICE_CUSTOM;
+    }
 }

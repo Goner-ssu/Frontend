@@ -199,7 +199,7 @@ public class HomeFragment extends Fragment {
     private void deletePromise() {
         if (deleteId == null) return;
         // canceled 로 바꾸면 listMyActive 에서 빠져서 리스너가 알아서 목록 갱신함
-        appointmentRepo.cancel(deleteId)
+        appointmentRepo.delete(deleteId)
                 .addOnFailureListener(e -> {
                     if (isAdded()) Toast.makeText(requireContext(), R.string.delete_failed, Toast.LENGTH_SHORT).show();
                 });

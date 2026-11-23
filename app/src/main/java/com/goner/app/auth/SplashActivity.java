@@ -7,6 +7,8 @@ import android.os.Looper;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.goner.app.LoginActivity;
+import com.goner.app.OnboardingActivity;
 import com.goner.app.R;
 import com.goner.app.data.repo.UserRepo;
 import com.goner.app.main.MainActivity;
@@ -37,14 +39,15 @@ public class SplashActivity extends AppCompatActivity {
 
     private void navigateNext() {
         String uid = FirebaseAuth.getInstance().getUid();
-        if (uid == null) { // 로그인 안 됨
-            // TODO 로그인 화면 만들면 goTo(LoginActivity.class) 로 되돌리기. 지금은 테스트하려고 바로 메인
-            goTo(MainActivity.class);
+        if (uid == null) { // 로그인 안 됨 → 팀원 로그인 화면 (로그인 후 온보딩/메인 분기는 거기서 함)
+            goTo(LoginActivity.class);
             return;
         }
-        // 로그인은 했는데 users 문서가 없으면 아직 프로필 안 만든 사람 → 온보딩
+        // 로그인은 했는데 friendCode 가 없으면 온보딩(프로필) 안 끝낸 사람 → 온보딩
+        // (로그인 때 users 문서가 먼저 생겨서 문서 있는지로는 구분 못 함)
         userRepo.getUser(uid)
-                .addOnSuccessListener(user -> goTo(user == null ? OnboardingActivity.class : MainActivity.class))
+                .addOnSuccessListener(user -> goTo(user == null || user.getFriendCode() == null
+                        ? OnboardingActivity.class : MainActivity.class))
                 .addOnFailureListener(e -> goTo(MainActivity.class)); // 네트워크 등으로 못 읽으면 일단 메인
     }
 

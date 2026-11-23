@@ -44,6 +44,9 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    buildFeatures {
+        viewBinding = true
+    }
 }
 
 dependencies {
@@ -70,4 +73,5 @@ dependencies {
     implementation(libs.mlkit.barcode)
     // 마이페이지 오픈소스 라이선스 화면
     implementation(libs.oss.licenses)
+    implementation(libs.play.services.auth)
 }

@@ -77,7 +77,7 @@ public class PromiseAdapter extends RecyclerView.Adapter<PromiseAdapter.ViewHold
         List<Participant> loaded = participants.get(appointment.getId());
         if (loaded != null) {
             for (Participant p : loaded) {
-                if (DbValues.PARTICIPANT_REJECTED.equals(p.getStatus())) continue;
+                if (DbValues.PARTICIPANT_DECLINED.equals(p.getStatus())) continue;
                 members.add(p);
                 if (DbValues.PARTICIPANT_JOINED.equals(p.getStatus())) {
                     joined++;

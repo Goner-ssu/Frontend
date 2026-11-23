@@ -32,12 +32,11 @@ public class AppointmentRepo {
 
     private final FirebaseFirestore db = FirebaseFirestore.getInstance();
 
-    // 내가 들어가 있는 진행 중 약속(pending/confirmed/ongoing) 실시간으로 받음. 화면 끝날 때 remove() 해야 함
+    // 내가 들어가 있는 안 끝난 약속(WAITING/ACTIVE) 실시간으로 받음. 화면 끝날 때 remove() 해야 함
     public ListenerRegistration listMyActive(String uid, ListListener listener) {
         return db.collection(DbPaths.APPOINTMENTS)
                 .whereArrayContains("participantUids", uid)
-                .whereIn("status", Arrays.asList(DbValues.APPOINTMENT_PENDING,
-                        DbValues.APPOINTMENT_CONFIRMED, DbValues.APPOINTMENT_ONGOING))
+                .whereIn("status", Arrays.asList(DbValues.APPOINTMENT_WAITING, DbValues.APPOINTMENT_ACTIVE))
                 .addSnapshotListener((value, error) -> {
                     if (error != null || value == null) {
                         listener.onError(error);
@@ -65,30 +64,14 @@ public class AppointmentRepo {
                 .continueWith(task -> task.getResult().toObject(Appointment.class));
     }
 
-    // 초대 수락: 내 참여자 문서 joined 로 바꾸고, 다른 사람도 다 joined 면 약속을 confirmed 로 (트랜잭션)
-    // 그다음 RTDB members/{약속}/{나} = true
+    // 초대 수락: 내 참여자 문서를 JOINED 로. 그다음 RTDB members/{약속}/{나} = true
+    // (ERD 에 "모두 수락" 상태가 없어서 약속 status 는 WAITING 그대로)
     public Task<Void> join(String appointmentId, String uid) {
         DocumentReference ref = db.collection(DbPaths.APPOINTMENTS).document(appointmentId);
-        return db.runTransaction(tx -> {
-                    Appointment a = tx.get(ref).toObject(Appointment.class);
-                    if (a == null) {
-                        throw new FirebaseFirestoreException("약속 없음", FirebaseFirestoreException.Code.NOT_FOUND);
-                    }
-                    // 트랜잭션은 읽기를 쓰기보다 먼저 다 해야 함
-                    boolean allJoined = true;
-                    for (String other : a.getParticipantUids()) {
-                        if (other.equals(uid)) continue;
-                        DocumentSnapshot p = tx.get(ref.collection(DbPaths.PARTICIPANTS).document(other));
-                        if (!DbValues.PARTICIPANT_JOINED.equals(p.getString("status"))) allJoined = false;
-                    }
-
-                    Map<String, Object> me = new HashMap<>();
-                    me.put("status", DbValues.PARTICIPANT_JOINED);
-                    me.put("joinedAt", FieldValue.serverTimestamp());
-                    tx.update(ref.collection(DbPaths.PARTICIPANTS).document(uid), me);
-                    if (allJoined) tx.update(ref, "status", DbValues.APPOINTMENT_CONFIRMED);
-                    return null;
-                })
+        Map<String, Object> me = new HashMap<>();
+        me.put("status", DbValues.PARTICIPANT_JOINED);
+        me.put("joinedAt", FieldValue.serverTimestamp());
+        return ref.collection(DbPaths.PARTICIPANTS).document(uid).update(me)
                 .continueWithTask(task -> {
                     task.getResult(); // 실패했으면 여기서 예외
                     return FirebaseDatabase.getInstance().getReference(DbPaths.RTDB_MEMBERS)
@@ -96,19 +79,24 @@ public class AppointmentRepo {
                 });
     }
 
-    // 초대 거절: 내 참여자 문서 rejected + 약속 participantUids 에서 나 빼기
+    // 초대 거절: 내 참여자 문서 DECLINED + 약속 participantUids 에서 나 빼기
     public Task<Void> reject(String appointmentId, String uid) {
         DocumentReference ref = db.collection(DbPaths.APPOINTMENTS).document(appointmentId);
         WriteBatch batch = db.batch();
-        batch.update(ref.collection(DbPaths.PARTICIPANTS).document(uid), "status", DbValues.PARTICIPANT_REJECTED);
+        batch.update(ref.collection(DbPaths.PARTICIPANTS).document(uid), "status", DbValues.PARTICIPANT_DECLINED);
         batch.update(ref, "participantUids", FieldValue.arrayRemove(uid));
         return batch.commit();
     }
 
-    // 약속 삭제 = status 를 canceled 로 바꿈 (문서는 남김)
-    public Task<Void> cancel(String appointmentId) {
-        return db.collection(DbPaths.APPOINTMENTS).document(appointmentId)
-                .update("status", DbValues.APPOINTMENT_CANCELED);
+    // 약속 삭제: ERD 에 취소 상태가 없어서 참여자 문서 + 약속 문서를 같이 지움
+    public Task<Void> delete(String appointmentId) {
+        DocumentReference ref = db.collection(DbPaths.APPOINTMENTS).document(appointmentId);
+        return ref.collection(DbPaths.PARTICIPANTS).get().continueWithTask(task -> {
+            WriteBatch batch = db.batch();
+            for (DocumentSnapshot p : task.getResult()) batch.delete(p.getReference());
+            batch.delete(ref);
+            return batch.commit();
+        });
     }
 
     // 약속 + 참여자 문서를 한 번에(WriteBatch) 저장하고, 방장은 RTDB members 에도 넣음. 새 약속 id를 돌려줌

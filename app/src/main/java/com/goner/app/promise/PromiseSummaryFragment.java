@@ -55,7 +55,7 @@ public class PromiseSummaryFragment extends Fragment {
         for (Friend f : draft.selectedFriends) names.add(f.getNickname());
         int count = draft.selectedFriends.size();
 
-        boolean noPenalty = DbValues.PENALTY_NONE.equals(draft.penalty_type);
+        boolean noPenalty = draft.penalty_type == null;
 
         setRow(view.findViewById(R.id.row_title), R.string.summary_label_title, draft.title, null,
                 CreatePromiseActivity.STEP_NAME);
@@ -149,7 +149,7 @@ public class PromiseSummaryFragment extends Fragment {
         a.setEndTime(new Timestamp(new Date(draft.appointmentTime.toDate().getTime() + DURATION_MILLIS)));
         a.setPenaltyType(draft.penalty_type);
         a.setPenaltyText(draft.penalty_text);
-        a.setStatus(DbValues.APPOINTMENT_PENDING);
+        a.setStatus(DbValues.APPOINTMENT_WAITING);
         a.setNotStartedNotified(false);
         a.setEndedAt(null);
 
@@ -160,7 +160,7 @@ public class PromiseSummaryFragment extends Fragment {
         return a;
     }
 
-    // 나는 바로 참여(joined), 친구들은 초대(invited). 친구 정보는 friends 문서에서 복사
+    // 나는 바로 참여(JOINED), 친구들은 응답 전(status 없음). 친구 정보는 friends 문서에서 복사
     private List<Participant> buildParticipants(String myUid, @Nullable User me) {
         List<Participant> list = new ArrayList<>();
 
@@ -177,7 +177,7 @@ public class PromiseSummaryFragment extends Fragment {
             p.setUid(f.getFriendUid());
             p.setNickname(f.getNickname());
             p.setPhotoUrl(f.getPhotoUrl());
-            p.setStatus(DbValues.PARTICIPANT_INVITED);
+            p.setStatus(null); // 아직 응답 안 함 (ERD: JOINED / DECLINED 만 있음)
             p.setJoinedAt(null);
             list.add(p);
         }

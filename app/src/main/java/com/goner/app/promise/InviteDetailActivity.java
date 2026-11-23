@@ -122,9 +122,9 @@ public class InviteDetailActivity extends AppCompatActivity {
         List<Participant> others = new ArrayList<>();
         int joined = 0, waiting = 0;
         for (Participant p : participants) {
-            if (DbValues.PARTICIPANT_REJECTED.equals(p.getStatus())) continue;
+            if (DbValues.PARTICIPANT_DECLINED.equals(p.getStatus())) continue;
             if (DbValues.PARTICIPANT_JOINED.equals(p.getStatus())) joined++;
-            if (DbValues.PARTICIPANT_INVITED.equals(p.getStatus())) waiting++;
+            if (p.getStatus() == null) waiting++; // 아직 응답 안 함
             if (p.getUid().equals(a.getHostUid())) hostP = p;
             else if (p.getUid().equals(uid)) me = p;
             else others.add(p);
@@ -145,7 +145,7 @@ public class InviteDetailActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.text_place)).setText(a.getPlaceName());
 
         // 벌칙 없음이면 줄 숨김
-        boolean noPenalty = DbValues.PENALTY_NONE.equals(a.getPenaltyType())
+        boolean noPenalty = a.getPenaltyType() == null
                 || a.getPenaltyText() == null || a.getPenaltyText().isEmpty();
         findViewById(R.id.layout_penalty).setVisibility(noPenalty ? View.GONE : View.VISIBLE);
         ((TextView) findViewById(R.id.text_penalty)).setText(getString(R.string.invite_penalty, a.getPenaltyText()));
