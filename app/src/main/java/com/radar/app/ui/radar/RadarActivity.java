@@ -49,6 +49,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
 import java.util.ArrayList;
 import java.util.Calendar;
+import android.os.CountDownTimer;
 
 public class RadarActivity extends AppCompatActivity implements OnMapReadyCallback {
 
@@ -62,6 +63,7 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
     private List<Marker> memberMarkers = new ArrayList<>();
     private boolean isDeparted = false;
     private int selectedPostpone = 20;
+    private CountDownTimer postponeTimer;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -267,7 +269,7 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
 
         btnSend.setOnClickListener(v -> {
             dialog.dismiss();
-            Toast.makeText(this, selectedPostpone + "분 미루기 요청을 보냈어요", Toast.LENGTH_SHORT).show();
+            showPostponeWaitCard();
         });
 
         dialog.show();
@@ -296,6 +298,97 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
         calendar.set(Calendar.MINUTE, Integer.parseInt(parts[1]));
         calendar.add(Calendar.MINUTE, minutes);
         return new SimpleDateFormat("HH:mm", Locale.KOREA).format(calendar.getTime());
+    }
+    private void showPostponeWaitCard() {
+        View card = findViewById(R.id.card_postpone_wait);
+        TextView tvTimer = card.findViewById(R.id.tv_wait_timer);
+        TextView tvTitle = card.findViewById(R.id.tv_wait_title);
+        TextView tvChange = card.findViewById(R.id.tv_wait_change);
+        TextView tvCount = card.findViewById(R.id.tv_wait_count);
+        LinearLayout layoutMembers = card.findViewById(R.id.layout_wait_members);
+
+        tvTitle.setText(selectedPostpone + "분 미루기 요청 중");
+        tvChange.setText(appointment.getTime() + " → " + addMinutes(appointment.getTime(), selectedPostpone));
+
+        layoutMembers.removeAllViews();
+        int total = 0;
+        int accepted = 0;
+
+        for (RadarMember member : members) {
+            if (!member.isMe()) {
+                View item = getLayoutInflater().inflate(R.layout.item_postpone_member, layoutMembers, false);
+                TextView tvAvatar = item.findViewById(R.id.tv_avatar);
+                TextView tvName = item.findViewById(R.id.tv_name);
+                TextView tvState = item.findViewById(R.id.tv_state);
+
+                int color = ContextCompat.getColor(this, member.getColorResId());
+                tvAvatar.setBackgroundTintList(ColorStateList.valueOf(color));
+                tvAvatar.setText(member.getName().substring(0, 1));
+                tvName.setText(member.getName());
+
+                if (member.isPostponeAccepted()) {
+                    tvState.setText("수락");
+                    tvState.setBackgroundResource(R.drawable.bg_chip_late);
+                    tvState.setTextColor(ContextCompat.getColor(this, R.color.white));
+                    accepted++;
+                } else {
+                    tvState.setText("대기");
+                    tvState.setBackgroundResource(R.drawable.bg_chip_ontime);
+                    tvState.setTextColor(ContextCompat.getColor(this, R.color.chip_wait_text));
+                }
+
+                layoutMembers.addView(item);
+                total++;
+            }
+        }
+        tvCount.setText("수락 " + accepted + " / " + total);
+
+        card.findViewById(R.id.btn_cancel_postpone).setOnClickListener(v -> hidePostponeWaitCard());
+
+        card.setVisibility(View.VISIBLE);
+        setMainButtonWaiting(true);
+
+        postponeTimer = new CountDownTimer(5 * 60 * 1000, 1000) {
+            @Override
+            public void onTick(long millisUntilFinished) {
+                long seconds = millisUntilFinished / 1000;
+                tvTimer.setText(String.format(Locale.KOREA, "%d:%02d", seconds / 60, seconds % 60));
+            }
+
+            @Override
+            public void onFinish() {
+                hidePostponeWaitCard();
+            }
+        };
+        postponeTimer.start();
+    }
+    private void hidePostponeWaitCard() {
+        if (postponeTimer != null) {
+            postponeTimer.cancel();
+        }
+        findViewById(R.id.card_postpone_wait).setVisibility(View.GONE);
+        setMainButtonWaiting(false);
+    }
+    private void setMainButtonWaiting(boolean waiting) {
+        int bgColor;
+        int textColor;
+
+        if (waiting) {
+            btnMain.setText("요청 진행 중이에요");
+            bgColor = ContextCompat.getColor(this, R.color.button_waiting);
+            textColor = ContextCompat.getColor(this, R.color.text_sub);
+        } else {
+            btnMain.setText("제발 시간 미뤄주세요");
+            bgColor = ContextCompat.getColor(this, R.color.orange);
+            textColor = ContextCompat.getColor(this, R.color.white);
+        }
+
+        btnMain.setEnabled(!waiting);
+        btnMain.setBackgroundTintList(ColorStateList.valueOf(bgColor));
+        btnMain.setTextColor(textColor);
+        btnMain.setIconTint(ColorStateList.valueOf(textColor));
+
+
     }
 
     private void setupMap() {
@@ -366,5 +459,12 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
         canvas.drawCircle(center, center, center - size * 0.1f, paint);
 
         return OverlayImage.fromBitmap(bitmap);
+    }
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (postponeTimer != null) {
+            postponeTimer.cancel();
+        }
     }
 }
