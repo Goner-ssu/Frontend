@@ -21,6 +21,10 @@ public class ApiClient {
     public static final String COMPLETE_ONBOARDING_URL = "http://localhost:8083";
     public static final String GET_ME_URL = "http://localhost:8084";
     public static final String DELETE_ACCOUNT_URL = "http://localhost:8085";
+    // 친구·장소·약속 (김의송 추가, docs/API.md 포트 기준)
+    public static final String FRIEND_URL = "http://localhost:8086";
+    public static final String PLACE_URL = "http://localhost:8087";
+    public static final String APPOINTMENT_URL = "http://localhost:8088";
 
     public interface Callback {
         void onResult(int statusCode, String body);
