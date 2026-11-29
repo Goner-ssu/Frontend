@@ -16,20 +16,18 @@ import com.goner.app.common.AvatarView;
 import com.goner.app.common.InviteLink;
 import com.goner.app.data.model.User;
 import com.goner.app.data.repo.FriendRepo;
-import com.goner.app.data.repo.UserRepo;
 import com.goner.app.main.MainActivity;
 import com.goner.app.promise.InviteDetailActivity;
 import com.google.firebase.auth.FirebaseAuth;
 
 // 초대 링크로 앱이 열렸을 때 (App Links). 약속 링크는 초대 상세로 넘기고, 친구 링크는 여기서 처리
-//   회원 → "친구 되기" (요청 없이 바로 친구) / 이미 친구 → 안내 / 비회원 → 코드 기억 + 로그인
+//   회원 → "친구 되기" (친구 요청, 상대가 먼저 요청했으면 바로 친구) / 이미 친구 → 안내 / 비회원 → 코드 기억 + 로그인
 public class InviteLandingActivity extends AppCompatActivity {
 
     // 링크 말고 앱 안에서 열 때 (로그인 끝나고 기억해 둔 코드로 다시 열기)
     public static final String EXTRA_FRIEND_CODE = "friendCode";
 
     private final FriendRepo friendRepo = new FriendRepo();
-    private final UserRepo userRepo = new UserRepo();
     private String uid;
     private String code;
     private User inviter;
@@ -91,19 +89,12 @@ public class InviteLandingActivity extends AppCompatActivity {
         // 로그인 화면은 바로 보여주고, 초대한 사람 정보는 읽히면 카드로 (못 읽으면 카드 없이)
         progress.setVisibility(View.GONE);
         layoutGuest.setVisibility(View.VISIBLE);
-        View banner = findViewById(R.id.layout_guest_banner);
-        banner.setVisibility(View.INVISIBLE);
-        friendRepo.findByCode(code).addOnSuccessListener(user -> {
-            if (user == null) return;
-            ((AvatarView) findViewById(R.id.avatar_guest)).setUser(user.getUid(), user.getNickname(), user.getPhotoUrl());
-            ((TextView) findViewById(R.id.text_guest_title))
-                    .setText(getString(R.string.landing_guest_title, user.getNickname()));
-            banner.setVisibility(View.VISIBLE);
-        });
+        // 초대한 사람 이름 카드는 숨김 (서버 검색은 로그인해야 돼서 비회원은 못 읽음)
+        findViewById(R.id.layout_guest_banner).setVisibility(View.INVISIBLE);
     }
 
     private void loadMember() {
-        friendRepo.search(code, uid)
+        friendRepo.search(code)
                 .addOnSuccessListener(result -> {
                     if (result.state == FriendRepo.SearchResult.NOT_FOUND) {
                         Toast.makeText(this, R.string.add_not_found_title, Toast.LENGTH_SHORT).show();
@@ -118,7 +109,7 @@ public class InviteLandingActivity extends AppCompatActivity {
                     inviter = result.user;
                     progress.setVisibility(View.GONE);
                     layoutMember.setVisibility(View.VISIBLE);
-                    ((AvatarView) findViewById(R.id.avatar)).setUser(inviter.getUid(), inviter.getNickname(), inviter.getPhotoUrl());
+                    ((AvatarView) findViewById(R.id.avatar)).setUser(inviter.getFriendCode(), inviter.getNickname(), inviter.getPhotoUrl());
                     textCode.setText(getString(R.string.create_friends_code, inviter.getFriendCode()));
                     if (result.state == FriendRepo.SearchResult.FRIEND) showAlreadyFriend();
                     else showInvite();
@@ -155,19 +146,22 @@ public class InviteLandingActivity extends AppCompatActivity {
         buttonSub.setOnClickListener(v -> goHome());
     }
 
-    // 요청 없이 바로 양쪽 friends 문서 만들기 (내 정보 복사해야 해서 내 users 먼저 읽음)
+    // 서버엔 "바로 친구" API 가 없어서 요청 보냄. 상대가 이미 나한테 요청했으면 그걸 수락해서 바로 친구
     private void becomeFriends() {
         buttonMain.setEnabled(false);
-        userRepo.getUser(uid)
-                .continueWithTask(task -> friendRepo.addFriend(task.getResult(), inviter))
-                .addOnSuccessListener(v -> {
-                    Toast.makeText(this, R.string.noti_accepted, Toast.LENGTH_SHORT).show();
-                    showAlreadyFriend();
+        friendRepo.befriend(inviter.getFriendCode())
+                .addOnSuccessListener(accepted -> {
+                    if (accepted) {
+                        Toast.makeText(this, R.string.noti_accepted, Toast.LENGTH_SHORT).show();
+                        showAlreadyFriend();
+                    } else {
+                        Toast.makeText(this, R.string.add_sent, Toast.LENGTH_SHORT).show();
+                        goHome();
+                    }
                 })
                 .addOnFailureListener(e -> {
                     buttonMain.setEnabled(true);
-                    Toast.makeText(this, e.getMessage() == null ? getString(R.string.noti_action_failed) : e.getMessage(),
-                            Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, R.string.noti_action_failed, Toast.LENGTH_LONG).show();
                 });
     }
 

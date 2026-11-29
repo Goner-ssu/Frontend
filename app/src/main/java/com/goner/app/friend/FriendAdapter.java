@@ -46,7 +46,7 @@ public class FriendAdapter extends RecyclerView.Adapter<FriendAdapter.ViewHolder
     @Override
     public void onBindViewHolder(@NonNull ViewHolder h, int position) {
         Friend f = items.get(position);
-        h.avatar.setUser(f.getFriendUid(), f.getNickname(), f.getPhotoUrl());
+        h.avatar.setUser(f.getFriendCode(), f.getNickname(), f.getPhotoUrl());
         h.name.setText(f.getNickname());
         h.more.setOnClickListener(v -> listener.onMore(f));
     }

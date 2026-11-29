@@ -88,7 +88,7 @@ public class NotificationActivity extends AppCompatActivity {
                     openInvite(item, InviteDetailActivity.ACTION_REJECT);
                     return;
                 }
-                friendRepo.deleteRequest(item.request)
+                friendRepo.reject(item.request)
                         .addOnSuccessListener(v -> removeItem(item))
                         .addOnFailureListener(e -> showActionFailed());
             }
@@ -134,7 +134,7 @@ public class NotificationActivity extends AppCompatActivity {
             showList();
             return;
         }
-        Tasks.whenAllSuccess(friendRepo.listReceived(uid), notificationRepo.listInvites(uid))
+        Tasks.whenAllSuccess(friendRepo.listReceived(), notificationRepo.listInvites(uid))
                 .addOnSuccessListener(results -> {
                     @SuppressWarnings("unchecked")
                     List<FriendRequest> requests = (List<FriendRequest>) results.get(0);
@@ -159,7 +159,7 @@ public class NotificationActivity extends AppCompatActivity {
             NotificationItem item = new NotificationItem();
             item.type = NotificationItem.TYPE_FRIEND;
             item.key = NotificationSeen.friendKey(r);
-            item.uid = r.getFromUid();
+            item.uid = r.getFromFriendCode();
             item.name = r.getFromNickname() == null ? "" : r.getFromNickname();
             item.photoUrl = r.getFromPhotoUrl();
             item.sub = getString(R.string.create_friends_code, r.getFromFriendCode());

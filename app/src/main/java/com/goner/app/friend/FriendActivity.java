@@ -87,7 +87,7 @@ public class FriendActivity extends AppCompatActivity {
 
             @Override
             public void onReject(FriendRequest request) {
-                friendRepo.deleteRequest(request)
+                friendRepo.reject(request)
                         .addOnSuccessListener(v -> removeRequest(request))
                         .addOnFailureListener(e -> showError(e));
             }
@@ -173,7 +173,7 @@ public class FriendActivity extends AppCompatActivity {
             return;
         }
         boolean sent = tab == TAB_SENT;
-        (sent ? friendRepo.listSent(uid) : friendRepo.listReceived(uid))
+        (sent ? friendRepo.listSent() : friendRepo.listReceived())
                 .addOnSuccessListener(list -> {
                     if (tab == (sent ? TAB_SENT : TAB_RECEIVED)) showRequests(list); // 그새 탭 바뀌었으면 무시
                 })
@@ -202,7 +202,7 @@ public class FriendActivity extends AppCompatActivity {
     }
 
     private void confirmDeleteFriend(Friend friend) {
-        pendingId = friend.getFriendUid();
+        pendingId = friend.getFriendCode();
         ConfirmDialog.show(getSupportFragmentManager(), REQUEST_DELETE_FRIEND,
                 getString(R.string.friend_delete_title),
                 getString(R.string.friend_delete_message, friend.getNickname()),
@@ -211,7 +211,7 @@ public class FriendActivity extends AppCompatActivity {
 
     private void deleteFriend() {
         if (pendingId == null || uid == null) return;
-        friendRepo.removeFriend(uid, pendingId)
+        friendRepo.removeFriend(pendingId)
                 .addOnSuccessListener(v -> loadFriends())
                 .addOnFailureListener(this::showError);
         pendingId = null;
@@ -230,7 +230,7 @@ public class FriendActivity extends AppCompatActivity {
         FriendRequest request = pendingId == null ? null : requestAdapter.find(pendingId);
         pendingId = null;
         if (request == null) return;
-        friendRepo.deleteRequest(request)
+        friendRepo.cancel(request)
                 .addOnSuccessListener(v -> removeRequest(request))
                 .addOnFailureListener(this::showError);
     }

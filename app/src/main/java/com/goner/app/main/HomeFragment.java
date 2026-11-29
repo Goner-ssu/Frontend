@@ -139,7 +139,7 @@ public class HomeFragment extends Fragment {
     // 안 읽은 알림 있으면 벨에 점. 알림 화면과 같은 기준 (받은 친구 요청 + 약속 초대 중 아직 안 본 것)
     private void checkUnread() {
         if (uid == null) return;
-        Tasks.whenAllSuccess(friendRepo.listReceived(uid), notificationRepo.listInvites(uid))
+        Tasks.whenAllSuccess(friendRepo.listReceived(), notificationRepo.listInvites(uid))
                 .addOnSuccessListener(results -> {
                     if (!isAdded()) return;
                     @SuppressWarnings("unchecked")

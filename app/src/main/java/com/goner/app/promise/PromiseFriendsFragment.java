@@ -143,7 +143,7 @@ public class PromiseFriendsFragment extends Fragment {
     private void toggle(Friend friend) {
         Friend found = null;
         for (Friend f : draft.selectedFriends) {
-            if (f.getFriendUid().equals(friend.getFriendUid())) found = f;
+            if (f.getFriendCode().equals(friend.getFriendCode())) found = f;
         }
         if (found != null) draft.selectedFriends.remove(found);
         else draft.selectedFriends.add(friend);

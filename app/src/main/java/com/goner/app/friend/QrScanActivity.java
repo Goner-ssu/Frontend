@@ -31,7 +31,6 @@ import com.goner.app.common.InviteLink;
 import com.goner.app.common.TopBar;
 import com.goner.app.data.model.User;
 import com.goner.app.data.repo.FriendRepo;
-import com.goner.app.data.repo.UserRepo;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.firebase.auth.FirebaseAuth;
@@ -49,7 +48,6 @@ import java.util.concurrent.Executors;
 public class QrScanActivity extends AppCompatActivity {
 
     private final FriendRepo friendRepo = new FriendRepo();
-    private final UserRepo userRepo = new UserRepo();
     private final ExecutorService analysisExecutor = Executors.newSingleThreadExecutor();
     private BarcodeScanner scanner;
     private Camera camera;
@@ -161,7 +159,7 @@ public class QrScanActivity extends AppCompatActivity {
             scanning = true;
             return;
         }
-        friendRepo.search(code, uid)
+        friendRepo.search(code)
                 .addOnSuccessListener(result -> {
                     if (result.state == FriendRepo.SearchResult.NOT_FOUND) {
                         Toast.makeText(this, R.string.add_not_found_title, Toast.LENGTH_SHORT).show();
@@ -181,7 +179,7 @@ public class QrScanActivity extends AppCompatActivity {
         BottomSheetDialog sheet = new BottomSheetDialog(this);
         View view = getLayoutInflater().inflate(R.layout.sheet_qr_result, null);
         User user = result.user;
-        ((AvatarView) view.findViewById(R.id.avatar)).setUser(user.getUid(), user.getNickname(), user.getPhotoUrl());
+        ((AvatarView) view.findViewById(R.id.avatar)).setUser(user.getFriendCode(), user.getNickname(), user.getPhotoUrl());
         ((TextView) view.findViewById(R.id.text_name)).setText(result.state == FriendRepo.SearchResult.ME
                 ? getString(R.string.add_me_name, user.getNickname()) : user.getNickname());
         ((TextView) view.findViewById(R.id.text_code)).setText(getString(R.string.create_friends_code, user.getFriendCode()));
@@ -199,9 +197,7 @@ public class QrScanActivity extends AppCompatActivity {
                         .addOnFailureListener(e -> actionFailed(request, result.state, e));
                 return;
             }
-            // 요청 보낼 때 내 정보 복사해야 해서 내 users 문서 먼저 읽음
-            userRepo.getUser(uid)
-                    .continueWithTask(task -> friendRepo.sendRequest(task.getResult(), user))
+            friendRepo.sendRequest(user)
                     .addOnSuccessListener(r -> {
                         setSheetButton(request, FriendRepo.SearchResult.SENT);
                         Toast.makeText(this, R.string.add_sent, Toast.LENGTH_SHORT).show();

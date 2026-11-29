@@ -48,7 +48,7 @@ public class FriendCheckAdapter extends RecyclerView.Adapter<FriendCheckAdapter.
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         Friend friend = items.get(position);
-        holder.avatar.setUser(friend.getFriendUid(), friend.getNickname(), friend.getPhotoUrl());
+        holder.avatar.setUser(friend.getFriendCode(), friend.getNickname(), friend.getPhotoUrl());
         holder.name.setText(friend.getNickname());
         holder.code.setText(holder.itemView.getContext().getString(R.string.create_friends_code, friend.getFriendCode()));
         boolean selected = isSelected(friend);
@@ -59,7 +59,7 @@ public class FriendCheckAdapter extends RecyclerView.Adapter<FriendCheckAdapter.
 
     private boolean isSelected(Friend friend) {
         for (Friend f : selected) {
-            if (f.getFriendUid().equals(friend.getFriendUid())) return true;
+            if (f.getFriendCode().equals(friend.getFriendCode())) return true;
         }
         return false;
     }

@@ -39,7 +39,7 @@ public class SelectedFriendAdapter extends RecyclerView.Adapter<SelectedFriendAd
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         Friend friend = selected.get(position);
-        holder.avatar.setUser(friend.getFriendUid(), friend.getNickname(), friend.getPhotoUrl());
+        holder.avatar.setUser(friend.getFriendCode(), friend.getNickname(), friend.getPhotoUrl());
         holder.name.setText(friend.getNickname());
         holder.remove.setContentDescription(holder.itemView.getContext()
                 .getString(R.string.create_friends_remove, friend.getNickname()));

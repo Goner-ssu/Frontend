@@ -34,7 +34,7 @@ public class AddFriendActivity extends AppCompatActivity {
     private final FriendRepo friendRepo = new FriendRepo();
     private final UserRepo userRepo = new UserRepo();
     private String uid;
-    private User me;                       // 요청 보낼 때 내 정보 복사용
+    private User me;                       // 내 코드 복사·공유·QR 용
     private FriendRepo.SearchResult result;
 
     private EditText editCode;
@@ -131,7 +131,7 @@ public class AddFriendActivity extends AppCompatActivity {
             return;
         }
         showOnly(progress);
-        friendRepo.search(code, uid)
+        friendRepo.search(code)
                 .addOnSuccessListener(r -> {
                     result = r;
                     showResult();
@@ -151,7 +151,7 @@ public class AddFriendActivity extends AppCompatActivity {
         showOnly(layoutResult);
         User user = result.user;
         boolean isMe = result.state == FriendRepo.SearchResult.ME;
-        avatarResult.setUser(user.getUid(), user.getNickname(), user.getPhotoUrl());
+        avatarResult.setUser(user.getFriendCode(), user.getNickname(), user.getPhotoUrl());
         textResultName.setText(isMe ? getString(R.string.add_me_name, user.getNickname()) : user.getNickname());
         textResultCode.setText(getString(R.string.create_friends_code, user.getFriendCode()));
 
@@ -200,7 +200,7 @@ public class AddFriendActivity extends AppCompatActivity {
                     Toast.makeText(this, R.string.friend_need_login, Toast.LENGTH_SHORT).show();
                     return;
                 }
-                friendRepo.sendRequest(me, result.user)
+                friendRepo.sendRequest(result.user)
                         .addOnSuccessListener(request -> {
                             result.state = FriendRepo.SearchResult.SENT;
                             result.request = request;
@@ -211,7 +211,7 @@ public class AddFriendActivity extends AppCompatActivity {
                         .addOnCompleteListener(t -> buttonRequest.setEnabled(true));
                 break;
             case FriendRepo.SearchResult.SENT:
-                friendRepo.deleteRequest(result.request)
+                friendRepo.cancel(result.request)
                         .addOnSuccessListener(v -> {
                             result.state = FriendRepo.SearchResult.NONE;
                             result.request = null;

@@ -121,12 +121,12 @@ public class MyPageFragment extends Fragment {
 
     private void refreshCounts() {
         if (uid == null) return;
-        friendRepo.countFriends(uid).addOnSuccessListener(count -> {
+        friendRepo.countFriends().addOnSuccessListener(count -> {
             if (!isAdded()) return;
             textStatFriends.setText(String.valueOf(count));
             textFriendCount.setText(getString(R.string.mypage_friend_count, count.intValue()));
         });
-        friendRepo.listReceived(uid).addOnSuccessListener(list -> {
+        friendRepo.listReceived().addOnSuccessListener(list -> {
             if (!isAdded()) return;
             textStatRequests.setText(String.valueOf(list.size()));
             badgeRequests.setText(String.valueOf(list.size()));

@@ -70,7 +70,7 @@ public class FriendRequestAdapter extends RecyclerView.Adapter<FriendRequestAdap
         FriendRequest r = items.get(position);
         Context context = h.itemView.getContext();
 
-        String uid = sent ? r.getToUid() : r.getFromUid();
+        String uid = sent ? r.getToFriendCode() : r.getFromFriendCode(); // 서버가 uid 안 줘서 아바타 색 기준은 코드
         String name = sent ? r.getToNickname() : r.getFromNickname();
         String code = sent ? r.getToFriendCode() : r.getFromFriendCode();
         h.avatar.setUser(uid, name, sent ? r.getToPhotoUrl() : r.getFromPhotoUrl());

@@ -62,7 +62,7 @@ public class PromiseCreatedFragment extends Fragment {
         String myUid = FirebaseAuth.getInstance().getUid();
         addMember(members, myUid == null ? "" : myUid, getString(R.string.created_me), null, true);
         for (Friend f : draft.selectedFriends) {
-            addMember(members, f.getFriendUid(), f.getNickname(), f.getPhotoUrl(), false);
+            addMember(members, f.getFriendCode(), f.getNickname(), f.getPhotoUrl(), false);
         }
 
         view.findViewById(R.id.button_share).setOnClickListener(v ->
