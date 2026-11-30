@@ -64,6 +64,7 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
     private boolean isDeparted = false;
     private int selectedPostpone = 20;
     private CountDownTimer postponeTimer;
+    private int postponeLeft = 2;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -83,6 +84,8 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
         btnMain.setOnClickListener(v -> {
             if (!isDeparted) {
                 showDepartSheet();
+            } else if (postponeLeft == 0) {
+                Toast.makeText(this, "이 약속에서는 더 미룰 수 없어요", Toast.LENGTH_SHORT).show();
             } else {
                 showPostponeSheet();
             }
@@ -269,6 +272,7 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
 
         btnSend.setOnClickListener(v -> {
             dialog.dismiss();
+            postponeLeft--;
             showPostponeWaitCard();
         });
 
@@ -355,7 +359,11 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
                 tvTimer.setText(String.format(Locale.KOREA, "%d:%02d", seconds / 60, seconds % 60));
 
                 if (5 * 60 - seconds >= 5) {
-                    approvePostpone();
+                    if (selectedPostpone == 30) {
+                        rejectPostpone();
+                    } else {
+                        approvePostpone();
+                    }
                 }
             }
 
@@ -396,6 +404,28 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
         tvEnd.setText(addMinutes(newTime, 30));
 
         card.findViewById(R.id.btn_approved_ok).setOnClickListener(v -> card.setVisibility(View.GONE));
+
+        card.setVisibility(View.VISIBLE);
+    }
+
+    private void rejectPostpone() {
+        hidePostponeWaitCard();
+
+        String rejecterName = "";
+        for (RadarMember member : members) {
+            if (!member.isMe() && !member.isPostponeAccepted() && rejecterName.isEmpty()) {
+                rejecterName = member.getName();
+            }
+        }
+
+        View card = findViewById(R.id.card_postpone_rejected);
+        TextView tvDesc = card.findViewById(R.id.tv_rejected_desc);
+        TextView tvLeft = card.findViewById(R.id.tv_rejected_left);
+
+        tvDesc.setText(rejecterName + "님이 거절했어요 · 약속은 " + appointment.getTime() + " 그대로예요");
+        tvLeft.setText("이 약속에서 남은 요청 " + postponeLeft + "회");
+
+        card.findViewById(R.id.btn_rejected_ok).setOnClickListener(v -> card.setVisibility(View.GONE));
 
         card.setVisibility(View.VISIBLE);
     }

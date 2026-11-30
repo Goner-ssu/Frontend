@@ -4,13 +4,13 @@ import java.util.List;
 
 public class Appointment {
 
-    private int id;                         // 구분용 번호
-    private String title;                   // 약속 이름
-    private int month;                      // 월 (월별로 묶을 때 사용)
-    private String date;                    // 날짜
-    private String time;                    // 약속 시간
-    private String place;                   // 장소
-    private List<Participant> participants; // 참여자 목록 (도착 순서대로)
+    private int id;
+    private String title;
+    private int month;
+    private String date;
+    private String time;
+    private String place;
+    private List<Participant> participants;
 
     public Appointment(int id, String title, int month, String date, String time,
                        String place, List<Participant> participants) {

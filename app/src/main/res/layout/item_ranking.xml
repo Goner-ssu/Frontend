@@ -9,7 +9,6 @@
     android:orientation="horizontal"
     android:paddingHorizontal="16dp">
 
-    <!-- 순위 -->
     <TextView
         android:id="@+id/tv_rank"
         android:layout_width="24dp"
@@ -18,13 +17,11 @@
         android:textSize="15sp"
         android:textStyle="bold" />
 
-    <!-- 프로필 동그라미 -->
     <View
         android:layout_width="28dp"
         android:layout_height="28dp"
         android:background="@drawable/bg_avatar" />
 
-    <!-- 이름 -->
     <TextView
         android:id="@+id/tv_name"
         android:layout_width="0dp"
@@ -34,7 +31,6 @@
         android:textColor="#222222"
         android:textSize="15sp" />
 
-    <!-- 값 (35분 / 5회) -->
     <TextView
         android:id="@+id/tv_value"
         android:layout_width="wrap_content"

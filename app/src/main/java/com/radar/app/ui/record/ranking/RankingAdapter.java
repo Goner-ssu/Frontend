@@ -17,17 +17,15 @@ import java.util.List;
 public class RankingAdapter extends RecyclerView.Adapter<RankingAdapter.ViewHolder> {
 
     private List<Ranking> items = new ArrayList<>();
-    private boolean showMinutes = true; // true면 "분", false면 "회"로 보여줌
-    private int startRank = 4;          // 리스트는 4위부터 시작
+    private boolean showMinutes = true;
+    private int startRank = 4;
 
-    // 새 데이터로 리스트를 다시 그림
     public void setItems(List<Ranking> items, boolean showMinutes) {
         this.items = items;
         this.showMinutes = showMinutes;
         notifyDataSetChanged();
     }
 
-    // 한 줄 화면(item_ranking.xml)을 만들어줌
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -36,7 +34,6 @@ public class RankingAdapter extends RecyclerView.Adapter<RankingAdapter.ViewHold
         return new ViewHolder(view);
     }
 
-    // position번째 줄에 데이터를 채워줌
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         Ranking item = items.get(position);
@@ -50,8 +47,6 @@ public class RankingAdapter extends RecyclerView.Adapter<RankingAdapter.ViewHold
             holder.tvValue.setText(item.getLateCount() + "회");
         }
 
-        // 내 줄이면 주황 배경 + 흰 글씨, 아니면 기본
-        // (줄이 재사용되기 때문에 else도 꼭 써줘야 색이 꼬이지 않음)
         int textColor;
         if (item.isMe()) {
             holder.root.setBackgroundResource(R.drawable.bg_rank_row_me);
@@ -70,7 +65,6 @@ public class RankingAdapter extends RecyclerView.Adapter<RankingAdapter.ViewHold
         return items.size();
     }
 
-    // 한 줄 안에 있는 뷰들을 담아두는 상자
     static class ViewHolder extends RecyclerView.ViewHolder {
         View root;
         TextView tvRank, tvName, tvValue;

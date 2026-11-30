@@ -1,11 +1,10 @@
 package com.radar.app.data.model;
 
-// 약속 참여자 한 명
 public class Participant {
 
-    private String name;        // 이름
-    private String arrivalTime; // 도착 시각
-    private int lateMinutes;    // 지각한 분
+    private String name;
+    private String arrivalTime;
+    private int lateMinutes;
     private boolean isMe;
 
     public Participant(String name, String arrivalTime, int lateMinutes, boolean isMe) {
