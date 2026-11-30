@@ -9,7 +9,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.goner.app.R;
-import com.goner.app.data.kakao.PlaceResponse;
+import com.goner.app.data.model.Place;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,17 +18,17 @@ import java.util.List;
 public class PlaceResultAdapter extends RecyclerView.Adapter<PlaceResultAdapter.ViewHolder> {
 
     public interface OnPlaceClickListener {
-        void onPlaceClick(PlaceResponse.Place place);
+        void onPlaceClick(Place place);
     }
 
-    private final List<PlaceResponse.Place> items = new ArrayList<>();
+    private final List<Place> items = new ArrayList<>();
     private final OnPlaceClickListener listener;
 
     public PlaceResultAdapter(OnPlaceClickListener listener) {
         this.listener = listener;
     }
 
-    public void setItems(List<PlaceResponse.Place> places) {
+    public void setItems(List<Place> places) {
         items.clear();
         items.addAll(places);
         notifyDataSetChanged();
@@ -43,9 +43,9 @@ public class PlaceResultAdapter extends RecyclerView.Adapter<PlaceResultAdapter.
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        PlaceResponse.Place place = items.get(position);
-        holder.name.setText(place.place_name);
-        holder.address.setText(place.getAddress());
+        Place place = items.get(position);
+        holder.name.setText(place.name);
+        holder.address.setText(place.address);
         holder.itemView.setOnClickListener(v -> listener.onPlaceClick(place));
     }
 

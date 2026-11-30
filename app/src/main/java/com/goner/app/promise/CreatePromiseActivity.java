@@ -20,9 +20,7 @@ import com.goner.app.data.model.Appointment;
 import com.goner.app.data.model.Friend;
 import com.goner.app.data.model.Participant;
 import com.goner.app.data.repo.AppointmentRepo;
-import com.google.android.gms.tasks.Tasks;
 
-import java.util.List;
 
 // 약속 만들기: 이름 → 시간 → 장소 → 친구 → 벌칙 → 요약. EXTRA_APPOINTMENT_ID 있으면 기존 약속 수정
 public class CreatePromiseActivity extends AppCompatActivity {
@@ -76,26 +74,19 @@ public class CreatePromiseActivity extends AppCompatActivity {
         updateSteps();
     }
 
-    // 수정: 기존 약속 + 참여자 읽어서 draft 채우고 바로 요약 화면으로
+    // 수정: 서버 /detail 로 약속 읽어서 draft 채우고 바로 요약 화면으로
     private void loadForEdit(String appointmentId) {
         showLoading(true);
-        Tasks.whenAllSuccess(appointmentRepo.get(appointmentId), appointmentRepo.listParticipants(appointmentId))
-                .addOnSuccessListener(results -> {
-                    Appointment a = (Appointment) results.get(0);
-                    if (a == null) {
-                        editLoadFailed();
-                        return;
-                    }
-                    @SuppressWarnings("unchecked")
-                    List<Participant> participants = (List<Participant>) results.get(1);
-                    fillDraft(a, participants);
+        appointmentRepo.detail(appointmentId)
+                .addOnSuccessListener(a -> {
+                    fillDraft(a);
                     openSummaryWithSteps();
                     showLoading(false);
                 })
                 .addOnFailureListener(e -> editLoadFailed());
     }
 
-    private void fillDraft(Appointment a, List<Participant> participants) {
+    private void fillDraft(Appointment a) {
         AppointmentDraft draft = new ViewModelProvider(this).get(CreatePromiseViewModel.class).getDraft();
         draft.appointmentId = a.getId();
         draft.title = a.getTitle();
@@ -106,16 +97,13 @@ public class CreatePromiseActivity extends AppCompatActivity {
         draft.placeLng = a.getPlaceLng();
         draft.penalty_type = a.getPenaltyType();
         draft.penalty_text = a.getPenaltyText();
-        draft.penaltyChoice = AppointmentDraft.choiceOf(a.getPenaltyType(), a.getPenaltyText(),
-                getString(R.string.penalty_meal), getString(R.string.penalty_coffee));
         // 친구 칸은 보여주기만 (방장, 거절한 사람 빼고)
         draft.selectedFriends.clear();
-        for (Participant p : participants) {
-            if (p.getUid().equals(a.getHostUid()) || DbValues.PARTICIPANT_DECLINED.equals(p.getStatus())) continue;
+        for (Participant p : a.getParticipants()) {
+            if (p.isHost() || DbValues.PARTICIPANT_DECLINED.equals(p.getStatus())) continue;
             Friend f = new Friend();
-            f.setFriendUid(p.getUid());
+            f.setFriendCode(p.getFriendCode());
             f.setNickname(p.getNickname());
-            f.setPhotoUrl(p.getPhotoUrl());
             draft.selectedFriends.add(f);
         }
     }

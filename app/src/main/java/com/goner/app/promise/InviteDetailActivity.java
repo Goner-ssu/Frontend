@@ -22,7 +22,6 @@ import com.goner.app.data.model.Appointment;
 import com.goner.app.data.model.Participant;
 import com.goner.app.data.repo.AppointmentRepo;
 import com.goner.app.main.MainActivity;
-import com.google.android.gms.tasks.Tasks;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.firebase.auth.FirebaseAuth;
 
@@ -75,23 +74,17 @@ public class InviteDetailActivity extends AppCompatActivity {
         load(savedInstanceState == null);
     }
 
-    // 약속 먼저 읽고, 내가 참여자면 참여자 목록까지 받아서 화면 채움
-    // (링크로 들어온 사람이 참여자가 아니면 참여자 목록은 안 읽고 안내만)
+    // 서버 /detail 로 약속 + 참여자 읽어서 화면 채움
+    // (링크로 들어온 사람이 초대받은 사람이 아니면 myStatus NONE → 안내만)
     private void load(boolean firstOpen) {
-        appointmentRepo.get(appointmentId)
-                .continueWithTask(task -> {
-                    Appointment a = task.getResult();
-                    if (a == null) throw new IllegalStateException("약속 없음");
+        appointmentRepo.detail(appointmentId)
+                .addOnSuccessListener(a -> {
                     appointment = a;
-                    if (!a.getParticipantUids().contains(uid)) return Tasks.forResult((List<Participant>) null);
-                    return appointmentRepo.listParticipants(appointmentId);
-                })
-                .addOnSuccessListener(participants -> {
-                    if (participants == null) {
+                    if ("NONE".equals(a.getMyStatus())) {
                         showNotInvited();
                         return;
                     }
-                    bind(appointment, participants);
+                    bind(a, a.getParticipants());
 
                     String action = getIntent().getStringExtra(EXTRA_ACTION);
                     if (!firstOpen || action == null) return;
@@ -124,9 +117,9 @@ public class InviteDetailActivity extends AppCompatActivity {
         for (Participant p : participants) {
             if (DbValues.PARTICIPANT_DECLINED.equals(p.getStatus())) continue;
             if (DbValues.PARTICIPANT_JOINED.equals(p.getStatus())) joined++;
-            if (p.getStatus() == null) waiting++; // 아직 응답 안 함
-            if (p.getUid().equals(a.getHostUid())) hostP = p;
-            else if (p.getUid().equals(uid)) me = p;
+            if (DbValues.PARTICIPANT_INVITED.equals(p.getStatus())) waiting++;
+            if (p.isHost()) hostP = p;
+            else if (p.isMe()) me = p;
             else others.add(p);
         }
         List<Participant> members = new ArrayList<>();
@@ -135,8 +128,7 @@ public class InviteDetailActivity extends AppCompatActivity {
         if (me != null) members.add(me);
         memberCount = members.size();
 
-        ((AvatarView) findViewById(R.id.avatar_host)).setUser(a.getHostUid(), host,
-                hostP == null ? null : hostP.getPhotoUrl());
+        ((AvatarView) findViewById(R.id.avatar_host)).setUser(hostP == null ? a.getId() : hostP.getFriendCode(), host, null);
         ((TextView) findViewById(R.id.text_host)).setText(getString(R.string.invite_host, host));
         ((TextView) findViewById(R.id.text_title)).setText(a.getTitle());
         SimpleDateFormat format = new SimpleDateFormat("M월 d일 (E) a h:mm", Locale.KOREA);
@@ -145,10 +137,9 @@ public class InviteDetailActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.text_place)).setText(a.getPlaceName());
 
         // 벌칙 없음이면 줄 숨김
-        boolean noPenalty = a.getPenaltyType() == null
-                || a.getPenaltyText() == null || a.getPenaltyText().isEmpty();
-        findViewById(R.id.layout_penalty).setVisibility(noPenalty ? View.GONE : View.VISIBLE);
-        ((TextView) findViewById(R.id.text_penalty)).setText(getString(R.string.invite_penalty, a.getPenaltyText()));
+        String penalty = PenaltyText.of(this, a.getPenaltyType(), a.getPenaltyText());
+        findViewById(R.id.layout_penalty).setVisibility(penalty == null ? View.GONE : View.VISIBLE);
+        ((TextView) findViewById(R.id.text_penalty)).setText(getString(R.string.invite_penalty, penalty));
 
         ((TextView) findViewById(R.id.text_members)).setText(getString(R.string.invite_members, memberCount));
         ((TextView) findViewById(R.id.text_members_status)).setText(
@@ -171,7 +162,7 @@ public class InviteDetailActivity extends AppCompatActivity {
         int size = getResources().getDimensionPixelSize(R.dimen.invite_member_avatar);
         avatar.setLayoutParams(new LinearLayout.LayoutParams(size, size));
         String name = me ? getString(R.string.created_me) : p.getNickname();
-        avatar.setUser(p.getUid(), name, p.getPhotoUrl());
+        avatar.setUser(p.getFriendCode(), name, null);
         ((TextView) item.findViewById(R.id.text_name)).setText(name);
 
         TextView chip = item.findViewById(R.id.text_chip);
@@ -224,7 +215,7 @@ public class InviteDetailActivity extends AppCompatActivity {
 
     private void join() {
         setButtonsEnabled(false);
-        appointmentRepo.join(appointmentId, uid)
+        appointmentRepo.join(appointmentId)
                 .addOnSuccessListener(v -> {
                     // 홈으로 가서 토스트 (알림 화면도 같이 닫힘)
                     Intent intent = new Intent(this, MainActivity.class);
@@ -246,7 +237,7 @@ public class InviteDetailActivity extends AppCompatActivity {
 
     private void reject() {
         setButtonsEnabled(false);
-        appointmentRepo.reject(appointmentId, uid)
+        appointmentRepo.decline(appointmentId)
                 .addOnSuccessListener(v -> finish())
                 .addOnFailureListener(e -> actionFailed());
     }

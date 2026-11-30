@@ -18,16 +18,13 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.goner.app.BuildConfig;
 import com.goner.app.R;
-import com.goner.app.data.kakao.KakaoClient;
-import com.goner.app.data.kakao.PlaceResponse;
-
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
+import com.goner.app.data.model.Place;
+import com.goner.app.data.repo.PlaceRepo;
 
 // 약속 만들기 3단계: 장소 검색해서 고르기 (지도 칸은 비워 둠)
 public class PromisePlaceFragment extends Fragment {
 
+    private final PlaceRepo placeRepo = new PlaceRepo();
     private AppointmentDraft draft;
     private EditText editSearch;
     private TextView textPlace;
@@ -67,55 +64,50 @@ public class PromisePlaceFragment extends Fragment {
         if (hasPlace()) showPlace(); // 뒤로 왔을 때 고른 장소 다시 보여줌
         updateButton();
 
-        // 테스트용: debug 빌드에서만 버튼 보이고, 누르면 강남역으로 채움 (카카오 키 생기면 지워도 됨)
+        // 테스트용: debug 빌드에서만 버튼 보이고, 누르면 강남역으로 채움 (서버 배포되면 지워도 됨)
         if (BuildConfig.DEBUG) {
             View testButton = view.findViewById(R.id.button_test_place);
             testButton.setVisibility(View.VISIBLE);
             testButton.setOnClickListener(v -> {
-                PlaceResponse.Place test = new PlaceResponse.Place();
-                test.place_name = "강남역 2호선";
-                test.road_address_name = "서울 강남구 강남대로 396";
-                test.x = "127.027619";
-                test.y = "37.497952";
+                Place test = new Place();
+                test.name = "강남역 2호선";
+                test.address = "서울 강남구 강남대로 396";
+                test.lng = 127.027619;
+                test.lat = 37.497952;
                 selectPlace(test);
             });
         }
     }
 
-    // 검색창에서 엔터 → 카카오 키워드 검색
+    // 검색창에서 엔터 → 서버 장소 검색 (서버가 카카오 키워드 검색 대신 해 줌)
     private void search() {
         String query = editSearch.getText().toString().trim();
         if (query.isEmpty()) return;
         hideKeyboard();
 
-        KakaoClient.get().searchKeyword(query).enqueue(new Callback<PlaceResponse>() {
-            @Override
-            public void onResponse(@NonNull Call<PlaceResponse> call, @NonNull Response<PlaceResponse> response) {
-                if (!isAdded()) return;
-                PlaceResponse body = response.body();
-                if (body == null || body.documents == null || body.documents.isEmpty()) {
-                    recyclerResults.setVisibility(View.GONE);
-                    Toast.makeText(requireContext(), R.string.create_place_no_result, Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                adapter.setItems(body.documents);
-                recyclerResults.setVisibility(View.VISIBLE);
-            }
-
-            @Override
-            public void onFailure(@NonNull Call<PlaceResponse> call, @NonNull Throwable t) {
-                if (isAdded()) Toast.makeText(requireContext(), R.string.create_place_no_result, Toast.LENGTH_SHORT).show();
-            }
-        });
+        placeRepo.search(query)
+                .addOnSuccessListener(places -> {
+                    if (!isAdded()) return;
+                    if (places.isEmpty()) {
+                        recyclerResults.setVisibility(View.GONE);
+                        Toast.makeText(requireContext(), R.string.create_place_no_result, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    adapter.setItems(places);
+                    recyclerResults.setVisibility(View.VISIBLE);
+                })
+                .addOnFailureListener(e -> {
+                    if (isAdded()) Toast.makeText(requireContext(), R.string.create_place_failed, Toast.LENGTH_SHORT).show();
+                });
     }
 
     // 검색 결과에서 고르면 그 장소 이름·주소·좌표로 채움
-    private void selectPlace(PlaceResponse.Place place) {
+    private void selectPlace(Place place) {
         recyclerResults.setVisibility(View.GONE);
-        draft.placeName = place.place_name;
-        draft.placeAddress = place.getAddress();
-        draft.placeLat = Double.parseDouble(place.y);
-        draft.placeLng = Double.parseDouble(place.x);
+        draft.placeName = place.name;
+        draft.placeAddress = place.address;
+        draft.placeLat = place.lat;
+        draft.placeLng = place.lng;
         showPlace();
         updateButton();
     }

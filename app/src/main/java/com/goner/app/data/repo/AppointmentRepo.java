@@ -1,143 +1,196 @@
 package com.goner.app.data.repo;
 
-import com.goner.app.data.DbPaths;
-import com.goner.app.data.DbValues;
+import androidx.annotation.Nullable;
+
+import com.goner.app.ApiClient;
 import com.goner.app.data.model.Appointment;
 import com.goner.app.data.model.Participant;
 import com.google.android.gms.tasks.Task;
-import com.google.firebase.database.FirebaseDatabase;
-import com.google.firebase.firestore.DocumentReference;
-import com.google.firebase.firestore.DocumentSnapshot;
-import com.google.firebase.firestore.FieldValue;
-import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.firestore.FirebaseFirestoreException;
-import com.google.firebase.firestore.ListenerRegistration;
-import com.google.firebase.firestore.WriteBatch;
+import com.google.android.gms.tasks.Tasks;
+import com.google.firebase.Timestamp;
 
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
+import java.util.Date;
 import java.util.List;
-import java.util.Map;
 
-// 약속 관련 Firestore / RTDB 접근
+// 약속은 전부 서버 API (docs/API.md "Appointment", 포트 8088). Firestore 규칙상 앱은 쓰기 불가
 public class AppointmentRepo {
 
-    // 실시간 목록 결과 받는 곳
-    public interface ListListener {
-        void onChanged(List<Appointment> list);
+    private static final String URL = ApiClient.APPOINTMENT_URL;
 
-        void onError(Exception e);
+    // GET /list 결과: 참여 중인 약속 + 초대받고 아직 응답 안 한 약속
+    public static class MyAppointments {
+        public List<Appointment> appointments = new ArrayList<>();
+        public List<Appointment> invitations = new ArrayList<>();
     }
 
-    private final FirebaseFirestore db = FirebaseFirestore.getInstance();
-
-    // 내가 들어가 있는 안 끝난 약속(WAITING/ACTIVE) 실시간으로 받음. 화면 끝날 때 remove() 해야 함
-    public ListenerRegistration listMyActive(String uid, ListListener listener) {
-        return db.collection(DbPaths.APPOINTMENTS)
-                .whereArrayContains("participantUids", uid)
-                .whereIn("status", Arrays.asList(DbValues.APPOINTMENT_WAITING, DbValues.APPOINTMENT_ACTIVE))
-                .addSnapshotListener((value, error) -> {
-                    if (error != null || value == null) {
-                        listener.onError(error);
-                        return;
-                    }
-                    List<Appointment> list = new ArrayList<>();
-                    for (DocumentSnapshot doc : value.getDocuments()) {
-                        Appointment a = doc.toObject(Appointment.class);
-                        if (a != null) list.add(a);
-                    }
-                    listener.onChanged(list);
-                });
+    // 약속 만들 때·수정할 때 보내는 값
+    public static class Form {
+        public String title;
+        public String placeName;
+        public String placeAddress;
+        public double placeLat;
+        public double placeLng;
+        public Timestamp appointmentTime;
+        public String penaltyType;
+        public String penaltyText;
+        public List<String> inviteeCodes = new ArrayList<>(); // 만들 때만 (친구코드)
     }
 
-    // 약속 참여자 목록 (홈 카드 아바타, 수락 대기 수)
-    public Task<List<Participant>> listParticipants(String appointmentId) {
-        return db.collection(DbPaths.APPOINTMENTS).document(appointmentId)
-                .collection(DbPaths.PARTICIPANTS).get()
-                .continueWith(task -> task.getResult().toObjects(Participant.class));
-    }
-
-    // 약속 하나 (초대 상세)
-    public Task<Appointment> get(String appointmentId) {
-        return db.collection(DbPaths.APPOINTMENTS).document(appointmentId).get()
-                .continueWith(task -> task.getResult().toObject(Appointment.class));
-    }
-
-    // 초대 수락: 내 참여자 문서를 JOINED 로. 그다음 RTDB members/{약속}/{나} = true
-    // (ERD 에 "모두 수락" 상태가 없어서 약속 status 는 WAITING 그대로)
-    public Task<Void> join(String appointmentId, String uid) {
-        DocumentReference ref = db.collection(DbPaths.APPOINTMENTS).document(appointmentId);
-        Map<String, Object> me = new HashMap<>();
-        me.put("status", DbValues.PARTICIPANT_JOINED);
-        me.put("joinedAt", FieldValue.serverTimestamp());
-        return ref.collection(DbPaths.PARTICIPANTS).document(uid).update(me)
-                .continueWithTask(task -> {
-                    task.getResult(); // 실패했으면 여기서 예외
-                    return FirebaseDatabase.getInstance().getReference(DbPaths.RTDB_MEMBERS)
-                            .child(appointmentId).child(uid).setValue(true);
-                });
-    }
-
-    // 초대 거절: 내 참여자 문서 DECLINED + 약속 participantUids 에서 나 빼기
-    public Task<Void> reject(String appointmentId, String uid) {
-        DocumentReference ref = db.collection(DbPaths.APPOINTMENTS).document(appointmentId);
-        WriteBatch batch = db.batch();
-        batch.update(ref.collection(DbPaths.PARTICIPANTS).document(uid), "status", DbValues.PARTICIPANT_DECLINED);
-        batch.update(ref, "participantUids", FieldValue.arrayRemove(uid));
-        return batch.commit();
-    }
-
-    // 약속 삭제: ERD 에 취소 상태가 없어서 참여자 문서 + 약속 문서를 같이 지움
-    public Task<Void> delete(String appointmentId) {
-        DocumentReference ref = db.collection(DbPaths.APPOINTMENTS).document(appointmentId);
-        return ref.collection(DbPaths.PARTICIPANTS).get().continueWithTask(task -> {
-            WriteBatch batch = db.batch();
-            for (DocumentSnapshot p : task.getResult()) batch.delete(p.getReference());
-            batch.delete(ref);
-            return batch.commit();
+    // myFriendCode: 목록 응답에 방장 표시가 없어서, 첫 참여자(=방장)가 나인지로 판단하려고 받음
+    public Task<MyAppointments> listMine(@Nullable String myFriendCode) {
+        return ServerApi.get(URL + "/list").continueWith(task -> {
+            JSONObject o = task.getResult();
+            MyAppointments result = new MyAppointments();
+            JSONArray joined = o.getJSONArray("appointments");
+            for (int i = 0; i < joined.length(); i++) {
+                result.appointments.add(toAppointment(joined.getJSONObject(i), myFriendCode));
+            }
+            JSONArray invited = o.getJSONArray("invitations");
+            for (int i = 0; i < invited.length(); i++) {
+                Appointment a = toAppointment(invited.getJSONObject(i), myFriendCode);
+                a.setHost(false);
+                result.invitations.add(a);
+            }
+            return result;
         });
     }
 
-    // 약속 + 참여자 문서를 한 번에(WriteBatch) 저장하고, 방장은 RTDB members 에도 넣음. 새 약속 id를 돌려줌
-    // 알림은 서버(Cloud Functions)가 appointments 생성 보고 보냄
-    public Task<String> create(Appointment appointment, List<Participant> participants) {
-        DocumentReference ref = db.collection(DbPaths.APPOINTMENTS).document();
-        String id = ref.getId();
-        appointment.setId(id);
+    // GET /detail. 초대 링크로 온 사람(myStatus NONE)은 참여자 목록이 빈 배열
+    public Task<Appointment> detail(String id) {
+        return ServerApi.get(URL + "/detail?id=" + id).continueWith(task -> {
+            JSONObject o = task.getResult();
+            Appointment a = toAppointment(o, null);
+            a.setPlaceAddress(o.optString("placeAddress"));
+            a.setPlaceLat(o.optDouble("placeLat"));
+            a.setPlaceLng(o.optDouble("placeLng"));
+            a.setEndTime(toTimestamp(o.optString("endTime")));
+            a.setPenaltyType(o.optString("penaltyType"));
+            a.setPenaltyText(o.optString("penaltyText"));
+            a.setHost(o.optBoolean("isHost"));
+            a.setMyStatus(o.optString("myStatus"));
 
-        WriteBatch batch = db.batch();
-        batch.set(ref, appointment);
-        for (Participant p : participants) {
-            p.setAppointmentId(id);
-            batch.set(ref.collection(DbPaths.PARTICIPANTS).document(p.getUid()), p);
-        }
-
-        return batch.commit()
-                .continueWithTask(task -> {
-                    task.getResult(); // 실패했으면 여기서 예외 → 아래로 안 감
-                    // 방장은 만들 때 바로 참여 확정이라 members 에 넣음
-                    return FirebaseDatabase.getInstance().getReference(DbPaths.RTDB_MEMBERS)
-                            .child(id).child(appointment.getHostUid()).setValue(true);
-                })
-                .continueWith(task -> {
-                    task.getResult();
-                    return id;
-                });
+            JSONArray arr = o.getJSONArray("participants");
+            List<Participant> list = new ArrayList<>();
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject p = arr.getJSONObject(i);
+                Participant part = toParticipant(p);
+                part.setStatus(p.optString("status"));
+                part.setHost(p.optBoolean("isHost"));
+                part.setMe(p.optBoolean("isMe"));
+                if (part.isHost()) a.setHostNickname(part.getNickname());
+                list.add(part);
+            }
+            a.setParticipants(list);
+            return a;
+        });
     }
 
-    // 약속 수정 (홈에서 수정하기로 들어온 경우). originalTime 은 처음 값 그대로 둠
-    public Task<Void> update(Appointment appointment) {
-        Map<String, Object> fields = new HashMap<>();
-        fields.put("title", appointment.getTitle());
-        fields.put("placeName", appointment.getPlaceName());
-        fields.put("placeAddress", appointment.getPlaceAddress());
-        fields.put("placeLat", appointment.getPlaceLat());
-        fields.put("placeLng", appointment.getPlaceLng());
-        fields.put("appointmentTime", appointment.getAppointmentTime());
-        fields.put("endTime", appointment.getEndTime());
-        fields.put("penalty_type", appointment.getPenaltyType());
-        fields.put("penalty_text", appointment.getPenaltyText());
-        return db.collection(DbPaths.APPOINTMENTS).document(appointment.getId()).update(fields);
+    // POST /create → 새 약속 id
+    public Task<String> create(Form form) {
+        try {
+            JSONObject body = toBody(form);
+            body.put("invitees", new JSONArray(form.inviteeCodes));
+            return ServerApi.post(URL + "/create", body)
+                    .continueWith(task -> task.getResult().getString("appointmentId"));
+        } catch (JSONException e) {
+            return Tasks.forException(e);
+        }
+    }
+
+    // POST /update (방장만, 약속 1시간 전까지). 초대한 친구는 못 바꿈
+    public Task<Void> update(String id, Form form) {
+        try {
+            JSONObject body = toBody(form);
+            body.put("appointmentId", id);
+            return done(ServerApi.post(URL + "/update", body));
+        } catch (JSONException e) {
+            return Tasks.forException(e);
+        }
+    }
+
+    public Task<Void> delete(String id) {
+        return post("/delete", id);
+    }
+
+    // 초대 수락 / 거절 (모두 응답하면 서버가 status 를 CONFIRMED 로)
+    public Task<Void> join(String id) {
+        return post("/join", id);
+    }
+
+    public Task<Void> decline(String id) {
+        return post("/decline", id);
+    }
+
+    private Task<Void> post(String path, String id) {
+        try {
+            return done(ServerApi.post(URL + path, new JSONObject().put("appointmentId", id)));
+        } catch (JSONException e) {
+            return Tasks.forException(e);
+        }
+    }
+
+    private Task<Void> done(Task<JSONObject> task) {
+        return task.continueWith(t -> {
+            t.getResult();
+            return null;
+        });
+    }
+
+    private JSONObject toBody(Form form) throws JSONException {
+        // 서버는 "2027-01-01T19:00:00+09:00" 같은 시각 문자열을 받음
+        String time = form.appointmentTime.toDate().toInstant()
+                .atZone(ZoneId.of("Asia/Seoul")).toOffsetDateTime().toString();
+        return new JSONObject()
+                .put("title", form.title)
+                .put("placeName", form.placeName)
+                .put("placeAddress", form.placeAddress)
+                .put("placeLat", form.placeLat)
+                .put("placeLng", form.placeLng)
+                .put("appointmentTime", time)
+                .put("penaltyType", form.penaltyType)
+                .put("penaltyText", form.penaltyText == null ? "" : form.penaltyText);
+    }
+
+    // 목록·상세 공통 칸
+    private Appointment toAppointment(JSONObject o, @Nullable String myFriendCode) throws JSONException {
+        Appointment a = new Appointment();
+        a.setId(o.getString("id"));
+        a.setTitle(o.optString("title"));
+        a.setPlaceName(o.optString("placeName"));
+        a.setAppointmentTime(toTimestamp(o.optString("appointmentTime")));
+        a.setStatus(o.optString("status"));
+        a.setMemberCount(o.optInt("memberCount"));
+        a.setWaitingCount(o.optInt("waitingCount"));
+
+        JSONArray arr = o.getJSONArray("members");
+        List<Participant> members = new ArrayList<>();
+        for (int i = 0; i < arr.length(); i++) members.add(toParticipant(arr.getJSONObject(i)));
+        a.setMembers(members);
+        // 참여자 배열 맨 앞이 방장 (방장은 나가기 불가라 항상 첫 번째)
+        if (!members.isEmpty()) {
+            Participant first = members.get(0);
+            a.setHostNickname(first.getNickname());
+            a.setHost(myFriendCode != null && myFriendCode.equals(first.getFriendCode()));
+        }
+        return a;
+    }
+
+    private Participant toParticipant(JSONObject o) {
+        Participant p = new Participant();
+        p.setNickname(o.optString("nickname"));
+        p.setFriendCode(o.optString("friendCode"));
+        return p;
+    }
+
+    private Timestamp toTimestamp(String text) {
+        if (text == null || text.isEmpty()) return null;
+        return new Timestamp(Date.from(Instant.parse(text)));
     }
 }

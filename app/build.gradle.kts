@@ -1,5 +1,3 @@
-import java.util.Properties
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.google.services)
@@ -20,13 +18,6 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
-        // API 키는 local.properties에서 읽음 (git에 안 올라감)
-        val localProps = Properties()
-        val localFile = rootProject.file("local.properties")
-        if (localFile.exists()) localFile.inputStream().use { localProps.load(it) }
-        val kakaoRestKey = localProps.getProperty("KAKAO_REST_KEY", "")
-        buildConfigField("String", "KAKAO_REST_KEY", "\"$kakaoRestKey\"")
     }
 
     buildTypes {
@@ -63,8 +54,6 @@ dependencies {
     implementation(libs.firebase.database)
     implementation(libs.firebase.messaging)
     implementation(libs.glide)
-    implementation(libs.retrofit)
-    implementation(libs.retrofit.gson)
     // QR: 내 코드 QR 만들기(ZXing) + 카메라로 읽기(CameraX + ML Kit)
     implementation(libs.zxing.core)
     implementation(libs.camera.camera2)

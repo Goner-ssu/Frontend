@@ -13,16 +13,13 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.goner.app.R;
 import com.goner.app.common.AvatarView;
-import com.goner.app.data.DbValues;
 import com.goner.app.data.model.Appointment;
 import com.goner.app.data.model.Participant;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 // 홈 약속 카드 목록
 public class PromiseAdapter extends RecyclerView.Adapter<PromiseAdapter.ViewHolder> {
@@ -34,23 +31,15 @@ public class PromiseAdapter extends RecyclerView.Adapter<PromiseAdapter.ViewHold
 
     private final SimpleDateFormat dateFormat = new SimpleDateFormat("M월 d일 (E) HH:mm", Locale.KOREA);
     private final List<Appointment> items = new ArrayList<>();
-    private final Map<String, List<Participant>> participants = new HashMap<>(); // 약속 id → 참여자
-    private final String myUid;
     private final OnPromiseMenuListener listener;
 
-    public PromiseAdapter(String myUid, OnPromiseMenuListener listener) {
-        this.myUid = myUid;
+    public PromiseAdapter(OnPromiseMenuListener listener) {
         this.listener = listener;
     }
 
     public void setItems(List<Appointment> appointments) {
         items.clear();
         items.addAll(appointments);
-        notifyDataSetChanged();
-    }
-
-    public void putParticipants(String appointmentId, List<Participant> list) {
-        participants.put(appointmentId, list);
         notifyDataSetChanged();
     }
 
@@ -70,44 +59,32 @@ public class PromiseAdapter extends RecyclerView.Adapter<PromiseAdapter.ViewHold
         String place = appointment.getPlaceName() == null ? "" : appointment.getPlaceName();
         holder.info.setText(holder.itemView.getContext().getString(R.string.home_promise_info, time, place));
 
-        // 거절한 사람 빼고 참여자 / 수락한 사람 수 셈 (참여자 아직 못 불러왔으면 빈 목록)
-        List<Participant> members = new ArrayList<>();
-        int joined = 0;
-        boolean meJoined = false;
-        List<Participant> loaded = participants.get(appointment.getId());
-        if (loaded != null) {
-            for (Participant p : loaded) {
-                if (DbValues.PARTICIPANT_DECLINED.equals(p.getStatus())) continue;
-                members.add(p);
-                if (DbValues.PARTICIPANT_JOINED.equals(p.getStatus())) {
-                    joined++;
-                    if (myUid.equals(p.getUid())) meJoined = true;
-                }
-            }
-        }
-
-        boolean isHost = myUid.equals(appointment.getHostUid());
+        // 목록에 있는 약속은 내가 참여 확정한 것. 방장 아니면 "참여 확정", 방장이면 대기 있을 때 "수락 대기 n/전체"
+        boolean isHost = appointment.isHost();
+        int joined = appointment.getMemberCount();
+        int total = joined + appointment.getWaitingCount();
         Context context = holder.itemView.getContext();
-        if (!isHost && meJoined) {
+        if (!isHost) {
             // 초대받아서 참여한 약속 (Figma 370:342)
             holder.chip.setVisibility(View.VISIBLE);
             holder.chip.setText(R.string.home_chip_joined);
             holder.chip.setBackgroundResource(R.drawable.bg_pill_soft);
             holder.chip.setTextColor(context.getColor(R.color.primary));
-        } else if (joined < members.size()) {
+        } else if (joined < total) {
             holder.chip.setVisibility(View.VISIBLE);
-            holder.chip.setText(context.getString(R.string.home_pending, joined, members.size()));
+            holder.chip.setText(context.getString(R.string.home_pending, joined, total));
             holder.chip.setBackgroundResource(R.drawable.bg_chip);
             holder.chip.setTextColor(context.getColor(R.color.text_body));
         } else {
             holder.chip.setVisibility(View.GONE);
         }
 
+        // 아바타는 참여 확정한 사람만 (서버 목록 응답에 있는 사람)
         holder.avatars.removeAllViews();
         int gap = holder.itemView.getResources().getDimensionPixelSize(R.dimen.promise_avatar_gap);
-        for (Participant p : members) {
+        for (Participant p : appointment.getMembers()) {
             AvatarView avatar = new AvatarView(holder.itemView.getContext());
-            avatar.setUser(p.getUid(), p.getNickname(), p.getPhotoUrl());
+            avatar.setUser(p.getFriendCode(), p.getNickname(), null);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.setMarginEnd(gap);

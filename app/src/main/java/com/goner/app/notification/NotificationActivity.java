@@ -16,7 +16,7 @@ import com.goner.app.common.ConfirmDialog;
 import com.goner.app.data.model.Appointment;
 import com.goner.app.data.model.FriendRequest;
 import com.goner.app.data.repo.FriendRepo;
-import com.goner.app.data.repo.NotificationRepo;
+import com.goner.app.data.repo.AppointmentRepo;
 import com.goner.app.promise.InviteDetailActivity;
 import com.google.android.gms.tasks.Tasks;
 import com.google.android.material.snackbar.Snackbar;
@@ -35,7 +35,7 @@ public class NotificationActivity extends AppCompatActivity {
 
     private static final String REQUEST_DELETE = "delete_notifications";
 
-    private final NotificationRepo notificationRepo = new NotificationRepo();
+    private final AppointmentRepo appointmentRepo = new AppointmentRepo();
     private final FriendRepo friendRepo = new FriendRepo();
     private NotificationAdapter adapter;
     private RecyclerView recycler;
@@ -134,12 +134,11 @@ public class NotificationActivity extends AppCompatActivity {
             showList();
             return;
         }
-        Tasks.whenAllSuccess(friendRepo.listReceived(), notificationRepo.listInvites(uid))
+        Tasks.whenAllSuccess(friendRepo.listReceived(), appointmentRepo.listMine(null))
                 .addOnSuccessListener(results -> {
                     @SuppressWarnings("unchecked")
                     List<FriendRequest> requests = (List<FriendRequest>) results.get(0);
-                    @SuppressWarnings("unchecked")
-                    List<Appointment> invites = (List<Appointment>) results.get(1);
+                    List<Appointment> invites = ((AppointmentRepo.MyAppointments) results.get(1)).invitations;
                     adapter.setItems(makeItems(requests, invites));
                     showList();
                 })
@@ -171,12 +170,12 @@ public class NotificationActivity extends AppCompatActivity {
             NotificationItem item = new NotificationItem();
             item.type = NotificationItem.TYPE_INVITE;
             item.key = NotificationSeen.inviteKey(a);
-            item.uid = a.getHostUid();
+            item.uid = a.getMembers().isEmpty() ? a.getId() : a.getMembers().get(0).getFriendCode(); // 방장 (아바타 색 기준)
             item.name = a.getHostNickname() == null ? "" : a.getHostNickname();
             String when = a.getAppointmentTime() == null ? "" : format.format(a.getAppointmentTime().toDate());
             item.sub = getString(R.string.noti_invite_info, a.getTitle(), when);
             item.place = a.getPlaceName() == null ? "" : a.getPlaceName();
-            item.time = a.getCreatedAt() == null ? new Date() : a.getCreatedAt().toDate();
+            item.time = new Date(); // 서버 목록에 초대 시각이 없어서 지금 시각 (오늘 묶음에 보임)
             item.appointmentId = a.getId();
             list.add(item);
         }

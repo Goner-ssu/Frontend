@@ -45,10 +45,10 @@ public class PromisePenaltyFragment extends Fragment {
         // 뒤로 왔을 때 직접 입력했던 값 다시 보여줌
         if (DbValues.PENALTY_CUSTOM.equals(draft.penalty_type)) editCustom.setText(draft.penalty_text);
 
-        cardMeal.setOnClickListener(v -> select(AppointmentDraft.CHOICE_MEAL));
-        cardCoffee.setOnClickListener(v -> select(AppointmentDraft.CHOICE_COFFEE));
-        cardCustom.setOnClickListener(v -> select(AppointmentDraft.CHOICE_CUSTOM));
-        cardNone.setOnClickListener(v -> select(AppointmentDraft.CHOICE_NONE));
+        cardMeal.setOnClickListener(v -> select(DbValues.PENALTY_MEAL));
+        cardCoffee.setOnClickListener(v -> select(DbValues.PENALTY_COFFEE));
+        cardCustom.setOnClickListener(v -> select(DbValues.PENALTY_CUSTOM));
+        cardNone.setOnClickListener(v -> select(DbValues.PENALTY_NONE));
 
         editCustom.addTextChangedListener(new TextWatcher() {
             @Override
@@ -75,41 +75,28 @@ public class PromisePenaltyFragment extends Fragment {
         showSelected();
     }
 
-    // 카드 하나 고르면 ERD 값(type/text)으로 바꿔서 채움. 밥·커피 = 꼴찌가 사기(LAST_PLACE), 없음 = null
-    private void select(String choice) {
-        draft.penaltyChoice = choice;
-        if (AppointmentDraft.CHOICE_MEAL.equals(choice)) {
-            draft.penalty_type = DbValues.PENALTY_LAST_PLACE;
-            draft.penalty_text = getString(R.string.penalty_meal);
-        } else if (AppointmentDraft.CHOICE_COFFEE.equals(choice)) {
-            draft.penalty_type = DbValues.PENALTY_LAST_PLACE;
-            draft.penalty_text = getString(R.string.penalty_coffee);
-        } else if (AppointmentDraft.CHOICE_NONE.equals(choice)) {
-            draft.penalty_type = null;
-            draft.penalty_text = null;
-        } else { // 직접 입력
-            draft.penalty_type = DbValues.PENALTY_CUSTOM;
-            draft.penalty_text = editCustom.getText().toString().trim();
-        }
-
+    // 카드 하나 고르면 type 저장. 문구는 직접 입력(CUSTOM)일 때만 (서버가 나머지는 문구 안 받음)
+    private void select(String type) {
+        draft.penalty_type = type;
+        draft.penalty_text = DbValues.PENALTY_CUSTOM.equals(type) ? editCustom.getText().toString().trim() : null;
         showSelected();
-        if (AppointmentDraft.CHOICE_CUSTOM.equals(choice)) editCustom.requestFocus();
+        if (DbValues.PENALTY_CUSTOM.equals(type)) editCustom.requestFocus();
     }
 
     private void showSelected() {
-        String choice = draft.penaltyChoice;
-        cardMeal.setSelected(AppointmentDraft.CHOICE_MEAL.equals(choice));
-        cardCoffee.setSelected(AppointmentDraft.CHOICE_COFFEE.equals(choice));
-        cardCustom.setSelected(AppointmentDraft.CHOICE_CUSTOM.equals(choice));
-        cardNone.setSelected(AppointmentDraft.CHOICE_NONE.equals(choice));
-        editCustom.setVisibility(AppointmentDraft.CHOICE_CUSTOM.equals(choice) ? View.VISIBLE : View.GONE);
+        String type = draft.penalty_type;
+        cardMeal.setSelected(DbValues.PENALTY_MEAL.equals(type));
+        cardCoffee.setSelected(DbValues.PENALTY_COFFEE.equals(type));
+        cardCustom.setSelected(DbValues.PENALTY_CUSTOM.equals(type));
+        cardNone.setSelected(DbValues.PENALTY_NONE.equals(type));
+        editCustom.setVisibility(DbValues.PENALTY_CUSTOM.equals(type) ? View.VISIBLE : View.GONE);
         updateButton();
     }
 
     // 하나 골라야 하고, 직접 입력이면 내용도 있어야 다음 가능
     private void updateButton() {
-        boolean ok = draft.penaltyChoice != null;
-        if (AppointmentDraft.CHOICE_CUSTOM.equals(draft.penaltyChoice)) {
+        boolean ok = draft.penalty_type != null;
+        if (DbValues.PENALTY_CUSTOM.equals(draft.penalty_type)) {
             ok = draft.penalty_text != null && !draft.penalty_text.isEmpty();
         }
         buttonNext.setEnabled(ok);

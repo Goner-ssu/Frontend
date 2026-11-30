@@ -1,18 +1,14 @@
 package com.goner.app.data.model;
 
 import com.google.firebase.Timestamp;
-import com.google.firebase.firestore.PropertyName;
-import com.google.firebase.firestore.ServerTimestamp;
 
 import java.util.ArrayList;
 import java.util.List;
 
-// appointments/{id}
+// 약속 하나 (서버 Appointment /list, /detail 응답). /list 는 목록 칸만, /detail 은 전부 채워짐
 public class Appointment {
 
     private String id;
-    private String hostUid;
-    private String hostNickname;
     private String title;
     private String placeName;
     private String placeAddress;
@@ -20,27 +16,22 @@ public class Appointment {
     private double placeLng;
     private Timestamp appointmentTime;
     private Timestamp endTime;
-    private Timestamp originalTime;
-    private String penaltyType;  // DB 필드 이름은 penalty_type
-    private String penaltyText;  // DB 필드 이름은 penalty_text
-    private String status;
-    private List<String> participantUids = new ArrayList<>();
-    private boolean notStartedNotified;
-    @ServerTimestamp
-    private Timestamp createdAt; // null로 저장하면 서버 시간이 들어감
-    private Timestamp endedAt;
+    private String penaltyType;   // DbValues.PENALTY_...
+    private String penaltyText;   // CUSTOM 일 때만 있음
+    private String status;        // DbValues.APPOINTMENT_...
+    private boolean host;         // 내가 방장인지
+    private String myStatus;      // JOINED / INVITED / NONE (detail 만)
+    private int memberCount;      // 참여 확정 수
+    private int waitingCount;     // 응답 대기 수
+    private String hostNickname;
+    private List<Participant> members = new ArrayList<>();      // 참여 확정한 사람 (list)
+    private List<Participant> participants = new ArrayList<>(); // 초대받은 사람 전부 + 상태 (detail)
 
     public Appointment() {
     }
 
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
-
-    public String getHostUid() { return hostUid; }
-    public void setHostUid(String hostUid) { this.hostUid = hostUid; }
-
-    public String getHostNickname() { return hostNickname; }
-    public void setHostNickname(String hostNickname) { this.hostNickname = hostNickname; }
 
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }
@@ -63,31 +54,33 @@ public class Appointment {
     public Timestamp getEndTime() { return endTime; }
     public void setEndTime(Timestamp endTime) { this.endTime = endTime; }
 
-    public Timestamp getOriginalTime() { return originalTime; }
-    public void setOriginalTime(Timestamp originalTime) { this.originalTime = originalTime; }
-
-    @PropertyName("penalty_type")
     public String getPenaltyType() { return penaltyType; }
-    @PropertyName("penalty_type")
     public void setPenaltyType(String penaltyType) { this.penaltyType = penaltyType; }
 
-    @PropertyName("penalty_text")
     public String getPenaltyText() { return penaltyText; }
-    @PropertyName("penalty_text")
     public void setPenaltyText(String penaltyText) { this.penaltyText = penaltyText; }
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
 
-    public List<String> getParticipantUids() { return participantUids; }
-    public void setParticipantUids(List<String> participantUids) { this.participantUids = participantUids; }
+    public boolean isHost() { return host; }
+    public void setHost(boolean host) { this.host = host; }
 
-    public boolean isNotStartedNotified() { return notStartedNotified; }
-    public void setNotStartedNotified(boolean notStartedNotified) { this.notStartedNotified = notStartedNotified; }
+    public String getMyStatus() { return myStatus; }
+    public void setMyStatus(String myStatus) { this.myStatus = myStatus; }
 
-    public Timestamp getCreatedAt() { return createdAt; }
-    public void setCreatedAt(Timestamp createdAt) { this.createdAt = createdAt; }
+    public int getMemberCount() { return memberCount; }
+    public void setMemberCount(int memberCount) { this.memberCount = memberCount; }
 
-    public Timestamp getEndedAt() { return endedAt; }
-    public void setEndedAt(Timestamp endedAt) { this.endedAt = endedAt; }
+    public int getWaitingCount() { return waitingCount; }
+    public void setWaitingCount(int waitingCount) { this.waitingCount = waitingCount; }
+
+    public String getHostNickname() { return hostNickname; }
+    public void setHostNickname(String hostNickname) { this.hostNickname = hostNickname; }
+
+    public List<Participant> getMembers() { return members; }
+    public void setMembers(List<Participant> members) { this.members = members; }
+
+    public List<Participant> getParticipants() { return participants; }
+    public void setParticipants(List<Participant> participants) { this.participants = participants; }
 }

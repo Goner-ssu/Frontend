@@ -12,31 +12,21 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.goner.app.R;
-import com.goner.app.data.DbValues;
-import com.goner.app.data.model.Appointment;
 import com.goner.app.data.model.Friend;
-import com.goner.app.data.model.Participant;
-import com.goner.app.data.model.User;
 import com.goner.app.data.repo.AppointmentRepo;
-import com.goner.app.data.repo.UserRepo;
 import com.goner.app.main.MainActivity;
-import com.google.firebase.Timestamp;
+import com.google.android.gms.tasks.Task;
 import com.google.firebase.auth.FirebaseAuth;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.TimeUnit;
 
 // 약속 만들기 마지막: 입력한 내용 확인하고 저장
 public class PromiseSummaryFragment extends Fragment {
 
-    private static final long DURATION_MILLIS = TimeUnit.HOURS.toMillis(1); // endTime = 약속 시간 + 1시간
-
     private final AppointmentRepo appointmentRepo = new AppointmentRepo();
-    private final UserRepo userRepo = new UserRepo();
     private AppointmentDraft draft;
 
     public PromiseSummaryFragment() {
@@ -55,7 +45,6 @@ public class PromiseSummaryFragment extends Fragment {
         for (Friend f : draft.selectedFriends) names.add(f.getNickname());
         int count = draft.selectedFriends.size();
 
-        boolean noPenalty = draft.penalty_type == null;
 
         setRow(view.findViewById(R.id.row_title), R.string.summary_label_title, draft.title, null,
                 CreatePromiseActivity.STEP_NAME);
@@ -66,9 +55,10 @@ public class PromiseSummaryFragment extends Fragment {
         setRow(view.findViewById(R.id.row_friends), R.string.summary_label_friends, String.join(", ", names),
                 getString(R.string.summary_friends_count, count, count + 1),
                 CreatePromiseActivity.STEP_FRIENDS);
+        String penalty = PenaltyText.of(requireContext(), draft.penalty_type, draft.penalty_text);
         setRow(view.findViewById(R.id.row_penalty), R.string.summary_label_penalty,
-                noPenalty ? getString(R.string.penalty_none) : draft.penalty_text,
-                noPenalty ? null : getString(R.string.summary_penalty_target),
+                penalty == null ? getString(R.string.penalty_none) : penalty,
+                penalty == null ? null : getString(R.string.summary_penalty_target),
                 CreatePromiseActivity.STEP_PENALTY);
 
         // 수정일 때: 참여자 변경은 아직 저장 못 해서 친구 칸 "수정" 숨김, 버튼은 "저장하기"
@@ -91,30 +81,36 @@ public class PromiseSummaryFragment extends Fragment {
     }
 
     private void save() {
-        String myUid = FirebaseAuth.getInstance().getUid();
-        if (myUid == null) {
+        if (FirebaseAuth.getInstance().getUid() == null) {
             Toast.makeText(requireContext(), R.string.create_need_login, Toast.LENGTH_SHORT).show();
             return;
         }
         CreatePromiseActivity activity = (CreatePromiseActivity) requireActivity();
         activity.showLoading(true);
 
-        // 내 닉네임/사진을 약속·참여자 문서에 같이 넣어야 해서 먼저 내 정보 읽음
-        userRepo.getUser(myUid)
-                .continueWithTask(task -> {
-                    User me = task.getResult();
-                    Appointment appointment = buildAppointment(myUid, me);
-                    if (draft.appointmentId != null) {
-                        // 수정: 약속 정보만 바꿈 (originalTime 은 그대로)
-                        appointment.setId(draft.appointmentId);
-                        return appointmentRepo.update(appointment).continueWith(t -> {
-                            t.getResult();
-                            return draft.appointmentId;
-                        });
-                    }
-                    return appointmentRepo.create(appointment, buildParticipants(myUid, me));
-                })
-                .addOnSuccessListener(id -> {
+        AppointmentRepo.Form form = new AppointmentRepo.Form();
+        form.title = draft.title;
+        form.placeName = draft.placeName;
+        form.placeAddress = draft.placeAddress;
+        form.placeLat = draft.placeLat;
+        form.placeLng = draft.placeLng;
+        form.appointmentTime = draft.appointmentTime;
+        form.penaltyType = draft.penalty_type;
+        form.penaltyText = draft.penalty_text;
+
+        Task<String> task;
+        if (draft.appointmentId != null) {
+            // 수정: 초대한 친구는 못 바꿈 (서버 /update 가 invitees 안 받음)
+            task = appointmentRepo.update(draft.appointmentId, form).continueWith(t -> {
+                t.getResult();
+                return draft.appointmentId;
+            });
+        } else {
+            for (Friend f : draft.selectedFriends) form.inviteeCodes.add(f.getFriendCode());
+            task = appointmentRepo.create(form);
+        }
+
+        task.addOnSuccessListener(id -> {
                     if (!isAdded()) return;
                     if (draft.appointmentId == null) {
                         // 새로 만든 거면 생성 완료 화면
@@ -133,54 +129,5 @@ public class PromiseSummaryFragment extends Fragment {
                     activity.showLoading(false);
                     Toast.makeText(requireContext(), R.string.create_failed, Toast.LENGTH_SHORT).show();
                 });
-    }
-
-    private Appointment buildAppointment(String myUid, @Nullable User me) {
-        Appointment a = new Appointment();
-        a.setHostUid(myUid);
-        a.setHostNickname(me == null ? null : me.getNickname());
-        a.setTitle(draft.title);
-        a.setPlaceName(draft.placeName);
-        a.setPlaceAddress(draft.placeAddress);
-        a.setPlaceLat(draft.placeLat);
-        a.setPlaceLng(draft.placeLng);
-        a.setAppointmentTime(draft.appointmentTime);
-        a.setOriginalTime(draft.appointmentTime);
-        a.setEndTime(new Timestamp(new Date(draft.appointmentTime.toDate().getTime() + DURATION_MILLIS)));
-        a.setPenaltyType(draft.penalty_type);
-        a.setPenaltyText(draft.penalty_text);
-        a.setStatus(DbValues.APPOINTMENT_WAITING);
-        a.setNotStartedNotified(false);
-        a.setEndedAt(null);
-
-        List<String> uids = new ArrayList<>();
-        uids.add(myUid);
-        for (Friend f : draft.selectedFriends) uids.add(f.getFriendUid());
-        a.setParticipantUids(uids);
-        return a;
-    }
-
-    // 나는 바로 참여(JOINED), 친구들은 응답 전(status 없음). 친구 정보는 friends 문서에서 복사
-    private List<Participant> buildParticipants(String myUid, @Nullable User me) {
-        List<Participant> list = new ArrayList<>();
-
-        Participant host = new Participant();
-        host.setUid(myUid);
-        host.setNickname(me == null ? null : me.getNickname());
-        host.setPhotoUrl(me == null ? null : me.getPhotoUrl());
-        host.setStatus(DbValues.PARTICIPANT_JOINED);
-        host.setJoinedAt(Timestamp.now());
-        list.add(host);
-
-        for (Friend f : draft.selectedFriends) {
-            Participant p = new Participant();
-            p.setUid(f.getFriendUid());
-            p.setNickname(f.getNickname());
-            p.setPhotoUrl(f.getPhotoUrl());
-            p.setStatus(null); // 아직 응답 안 함 (ERD: JOINED / DECLINED 만 있음)
-            p.setJoinedAt(null);
-            list.add(p);
-        }
-        return list;
     }
 }
