@@ -114,6 +114,14 @@
                 android:layout_gravity="top"
                 android:layout_marginHorizontal="5dp"
                 android:visibility="gone" />
+            <include
+                android:id="@+id/card_postpone_approved"
+                layout="@layout/card_postpone_approved"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top"
+                android:layout_marginHorizontal="5dp"
+                android:visibility="gone" />
         </FrameLayout>
     </com.google.android.material.card.MaterialCardView>
 

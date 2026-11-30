@@ -28,6 +28,7 @@ public class Appointment {
     public int getMonth() { return month; }
     public String getTime() { return time; }
     public String getPlace() { return place; }
+    public void setTime(String time) { this.time = time; }
     public List<Participant> getParticipants() { return participants; }
 
     public String getDateTimePlace() {

@@ -353,6 +353,10 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
             public void onTick(long millisUntilFinished) {
                 long seconds = millisUntilFinished / 1000;
                 tvTimer.setText(String.format(Locale.KOREA, "%d:%02d", seconds / 60, seconds % 60));
+
+                if (5 * 60 - seconds >= 5) {
+                    approvePostpone();
+                }
             }
 
             @Override
@@ -368,6 +372,32 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
         }
         findViewById(R.id.card_postpone_wait).setVisibility(View.GONE);
         setMainButtonWaiting(false);
+    }
+
+    private void approvePostpone() {
+        hidePostponeWaitCard();
+
+        String oldTime = appointment.getTime();
+        String newTime = addMinutes(oldTime, selectedPostpone);
+        appointment.setTime(newTime);
+        showAppointmentInfo();
+
+        View card = findViewById(R.id.card_postpone_approved);
+        TextView tvTitle = card.findViewById(R.id.tv_approved_title);
+        TextView tvDesc = card.findViewById(R.id.tv_approved_desc);
+        TextView tvChange = card.findViewById(R.id.tv_approved_change);
+        TextView tvLate = card.findViewById(R.id.tv_approved_late);
+        TextView tvEnd = card.findViewById(R.id.tv_approved_end);
+
+        tvTitle.setText("약속이 " + newTime + "으로 미뤄졌어요");
+        tvDesc.setText((members.size() - 1) + "명이 모두 수락했어요");
+        tvChange.setText(oldTime + " → " + newTime);
+        tvLate.setText(newTime + " 이후 도착");
+        tvEnd.setText(addMinutes(newTime, 30));
+
+        card.findViewById(R.id.btn_approved_ok).setOnClickListener(v -> card.setVisibility(View.GONE));
+
+        card.setVisibility(View.VISIBLE);
     }
     private void setMainButtonWaiting(boolean waiting) {
         int bgColor;
