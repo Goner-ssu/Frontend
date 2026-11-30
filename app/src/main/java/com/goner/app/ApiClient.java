@@ -22,6 +22,12 @@ public class ApiClient {
     public static final String GET_ME_URL = "https://get-me-1060141471388.asia-northeast3.run.app";
     public static final String DELETE_ACCOUNT_URL = "https://delete-account-1060141471388.asia-northeast3.run.app";
 
+    public static final String FRIEND_URL = "https://friend-1060141471388.asia-northeast3.run.app";
+    public static final String PLACE_SEARCH_URL = "https://place-search-1060141471388.asia-northeast3.run.app";
+    public static final String APPOINTMENT_URL = "https://appointment-1060141471388.asia-northeast3.run.app";
+    public static final String NOTIFICATION_URL = "https://notification-1060141471388.asia-northeast3.run.app";
+    public static final String POSTPONE_URL = "https://postpone-1060141471388.asia-northeast3.run.app";
+
     public interface Callback {
         void onResult(int statusCode, String body);
         void onError(Exception e);
@@ -48,7 +54,7 @@ public class ApiClient {
                 conn = (HttpURLConnection) new URL(url).openConnection();
                 conn.setRequestMethod(method);
                 conn.setConnectTimeout(5000);
-                conn.setReadTimeout(5000);
+                conn.setReadTimeout(20000);
                 conn.setRequestProperty("Authorization", "Bearer " + token);
 
                 if (body != null) {
