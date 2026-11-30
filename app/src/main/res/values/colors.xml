@@ -21,4 +21,7 @@
     <color name="text_sub">#5A4639</color>
     <color name="button_waiting">#D9CFC9</color>
     <color name="chip_wait_text">#8A6E60</color>
+    <color name="orange_bright">#FB8C00</color>
+    <color name="progress_empty">#FFF1E6</color>
+    <color name="avatar_text_dark">#8A3A0A</color>
 </resources>

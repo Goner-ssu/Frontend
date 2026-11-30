@@ -62,6 +62,7 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
     private MaterialButton btnMain;
     private List<Marker> memberMarkers = new ArrayList<>();
     private boolean isDeparted = false;
+    private boolean isArrived = false;
     private int selectedPostpone = 20;
     private CountDownTimer postponeTimer;
     private int postponeLeft = 2;
@@ -85,6 +86,8 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
         btnMain.setOnClickListener(v -> {
             if (!isDeparted) {
                 showDepartSheet();
+            } else if (isArrived) {
+                showArrivalSheet();
             } else if (postponeLeft == 0) {
                 Toast.makeText(this, "이 약속에서는 더 미룰 수 없어요", Toast.LENGTH_SHORT).show();
             } else {
@@ -539,6 +542,127 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
         }
         findViewById(R.id.card_postpone_incoming).setVisibility(View.GONE);
     }
+
+    private void arrive() {
+        isArrived = true;
+        String now = new SimpleDateFormat("HH:mm", Locale.KOREA).format(new Date());
+
+        for (RadarMember member : members) {
+            if (member.isMe()) {
+                member.setArrivalTime(now);
+            }
+        }
+
+        btnMain.setText("현황 보기");
+        btnMain.setIcon(null);
+        Toast.makeText(this, "목적지에 도착했어요", Toast.LENGTH_SHORT).show();
+    }
+
+    private void showArrivalSheet() {
+        BottomSheetDialog dialog = new BottomSheetDialog(this);
+        View view = getLayoutInflater().inflate(R.layout.sheet_arrival, null);
+        dialog.setContentView(view);
+
+        List<RadarMember> arrived = new ArrayList<>();
+        List<RadarMember> notArrived = new ArrayList<>();
+        for (RadarMember member : members) {
+            if (member.getArrivalTime().isEmpty()) {
+                notArrived.add(member);
+            } else {
+                arrived.add(member);
+            }
+        }
+        arrived.sort((a, b) -> a.getArrivalTime().compareTo(b.getArrivalTime()));
+
+        TextView tvCount = view.findViewById(R.id.tv_arrival_count);
+        TextView tvTotal = view.findViewById(R.id.tv_arrival_total);
+        tvCount.setText(arrived.size() + "명");
+        tvTotal.setText(" / " + members.size() + "명 도착");
+
+        LinearLayout layoutProgress = view.findViewById(R.id.layout_arrival_progress);
+        for (int i = 1; i <= members.size(); i++) {
+            View bar = getLayoutInflater().inflate(R.layout.item_radar_progress, layoutProgress, false);
+            bar.setBackgroundTintList(ColorStateList.valueOf(getRankColor(i, arrived.size())));
+            layoutProgress.addView(bar);
+        }
+
+        LinearLayout layoutRows = view.findViewById(R.id.layout_arrival_rows);
+        int rank = 1;
+        for (RadarMember member : arrived) {
+            layoutRows.addView(createArrivalRow(layoutRows, member, rank, arrived.size()));
+            rank++;
+        }
+        for (RadarMember member : notArrived) {
+            layoutRows.addView(createArrivalRow(layoutRows, member, rank, arrived.size()));
+            rank++;
+        }
+
+        dialog.show();
+    }
+
+    private View createArrivalRow(LinearLayout parent, RadarMember member, int rank, int arrivedCount) {
+        View row = getLayoutInflater().inflate(R.layout.item_radar_arrival, parent, false);
+        TextView tvRank = row.findViewById(R.id.tv_rank);
+        TextView tvAvatar = row.findViewById(R.id.tv_arrival_avatar);
+        View layoutInfo = row.findViewById(R.id.layout_arrival_info);
+        TextView tvName = row.findViewById(R.id.tv_arrival_name);
+        TextView tvTime = row.findViewById(R.id.tv_arrival_time);
+        TextView tvDiff = row.findViewById(R.id.tv_arrival_diff);
+        View layoutRemain = row.findViewById(R.id.layout_arrival_remain);
+        TextView tvRemain = row.findViewById(R.id.tv_arrival_remain);
+
+        tvRank.setText(String.valueOf(rank));
+        tvAvatar.setText(member.getName());
+        tvAvatar.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, member.getColorResId())));
+        if (member.getColorResId() == R.color.member_1 || member.getColorResId() == R.color.member_2) {
+            tvAvatar.setTextColor(ContextCompat.getColor(this, R.color.avatar_text_dark));
+        } else {
+            tvAvatar.setTextColor(ContextCompat.getColor(this, R.color.white));
+        }
+
+        if (rank <= arrivedCount) {
+            tvRank.setBackgroundResource(R.drawable.bg_avatar);
+            tvRank.setBackgroundTintList(ColorStateList.valueOf(getRankColor(rank, arrivedCount)));
+            tvRank.setTextColor(ContextCompat.getColor(this, R.color.white));
+
+            tvName.setText(member.getName());
+            tvTime.setText(member.getArrivalTime() + " 도착");
+
+            int diff = toMinutes(appointment.getTime()) - toMinutes(member.getArrivalTime());
+            if (diff >= 0) {
+                tvDiff.setText(diff + "분 일찍");
+                tvDiff.setTextColor(ContextCompat.getColor(this, R.color.orange));
+            } else {
+                tvDiff.setText((-diff) + "분 늦게");
+                tvDiff.setTextColor(ContextCompat.getColor(this, R.color.member_4));
+            }
+            layoutRemain.setVisibility(View.GONE);
+        } else {
+            tvRank.setBackgroundResource(R.drawable.bg_rank_waiting);
+            tvRank.setTextColor(ContextCompat.getColor(this, R.color.text_sub));
+            tvAvatar.setAlpha(0.6f);
+            layoutInfo.setVisibility(View.INVISIBLE);
+            tvDiff.setVisibility(View.GONE);
+            tvRemain.setText(getMinutesLeft() + "분");
+        }
+
+        return row;
+    }
+
+    private int getRankColor(int rank, int arrivedCount) {
+        if (rank > arrivedCount) {
+            return ContextCompat.getColor(this, R.color.progress_empty);
+        } else if (rank == arrivedCount) {
+            return ContextCompat.getColor(this, R.color.orange_bright);
+        } else {
+            return ContextCompat.getColor(this, R.color.orange);
+        }
+    }
+
+    private int toMinutes(String time) {
+        String[] parts = time.split(":");
+        return Integer.parseInt(parts[0]) * 60 + Integer.parseInt(parts[1]);
+    }
     private void setMainButtonWaiting(boolean waiting) {
         int bgColor;
         int textColor;
@@ -582,6 +706,13 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
         destinationMarker.setIcon(MarkerIcons.BLACK);
         destinationMarker.setIconTintColor(ContextCompat.getColor(this, R.color.orange));
         destinationMarker.setMap(naverMap);
+        destinationMarker.setOnClickListener(overlay -> {
+            if (isDeparted && !isArrived
+                    && findViewById(R.id.card_postpone_wait).getVisibility() != View.VISIBLE) {
+                arrive();
+            }
+            return true;
+        });
 
         addMemberMarkers(naverMap);
         fitCameraToAll(naverMap);
