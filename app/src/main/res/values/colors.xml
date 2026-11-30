@@ -2,4 +2,16 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="orange1">#FBE9E7</color>
+    <color name="orange2">#FDC591</color>
+    <color name="orange3">#FFA951</color>
+    <color name="orange4">#FB8C00</color>
+    <color name="orange5">#F57C00</color>
+    <color name="orange6">#E65100</color>
+    <color name="orange7">#BF360C</color>
+    <color name="background">#FFF9F5</color>
+    <color name="text_color">#222222</color>
+    <color name="text_color_1">#8A6E60</color>
+    <color name="text_color_2">#5A4639</color>
+    <color name="bg_field">#FFEFE3</color>
 </resources>
