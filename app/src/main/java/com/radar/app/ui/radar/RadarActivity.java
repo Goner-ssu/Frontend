@@ -358,7 +358,7 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
                 long seconds = millisUntilFinished / 1000;
                 tvTimer.setText(String.format(Locale.KOREA, "%d:%02d", seconds / 60, seconds % 60));
 
-                if (5 * 60 - seconds >= 5) {
+                if (selectedPostpone != 10 && 5 * 60 - seconds >= 5) {
                     if (selectedPostpone == 30) {
                         rejectPostpone();
                     } else {
@@ -369,7 +369,7 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
 
             @Override
             public void onFinish() {
-                hidePostponeWaitCard();
+                timeoutPostpone();
             }
         };
         postponeTimer.start();
@@ -426,6 +426,50 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
         tvLeft.setText("이 약속에서 남은 요청 " + postponeLeft + "회");
 
         card.findViewById(R.id.btn_rejected_ok).setOnClickListener(v -> card.setVisibility(View.GONE));
+
+        card.setVisibility(View.VISIBLE);
+    }
+
+    private void timeoutPostpone() {
+        hidePostponeWaitCard();
+
+        int total = 0;
+        int accepted = 0;
+        String noReplyNames = "";
+
+        for (RadarMember member : members) {
+            if (!member.isMe()) {
+                total++;
+                if (member.isPostponeAccepted()) {
+                    accepted++;
+                } else {
+                    if (!noReplyNames.isEmpty()) {
+                        noReplyNames += ", ";
+                    }
+                    noReplyNames += member.getName();
+                }
+            }
+        }
+
+        View card = findViewById(R.id.card_postpone_timeout);
+        TextView tvDesc = card.findViewById(R.id.tv_timeout_desc);
+        TextView tvLeft = card.findViewById(R.id.tv_timeout_left);
+        View btnRetry = card.findViewById(R.id.btn_timeout_retry);
+
+        tvDesc.setText("수락 " + accepted + " / " + total + " · " + noReplyNames + "님이 응답하지 않아 자동으로 거절됐어요");
+        tvLeft.setText("이 약속에서 남은 요청 " + postponeLeft + "회");
+
+        if (postponeLeft == 0) {
+            btnRetry.setVisibility(View.GONE);
+        } else {
+            btnRetry.setVisibility(View.VISIBLE);
+        }
+
+        card.findViewById(R.id.btn_timeout_ok).setOnClickListener(v -> card.setVisibility(View.GONE));
+        btnRetry.setOnClickListener(v -> {
+            card.setVisibility(View.GONE);
+            showPostponeSheet();
+        });
 
         card.setVisibility(View.VISIBLE);
     }
