@@ -71,4 +71,12 @@ public class DummyData {
         list.add(new RadarMember("준호", R.color.member_4, 37.4930, 127.0215, false, "18:31", false));
         return list;
     }
+
+    public static String getPostponeRequester() {
+        return "준호";
+    }
+
+    public static int getPostponeRequestMinutes() {
+        return 20;
+    }
 }
