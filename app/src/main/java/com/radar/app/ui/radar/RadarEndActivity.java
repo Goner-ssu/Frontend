@@ -41,18 +41,31 @@ public class RadarEndActivity extends AppCompatActivity {
         String title = getIntent().getStringExtra("title");
         appointmentTime = getIntent().getStringExtra("time");
         List<RadarMember> members = (ArrayList<RadarMember>) getIntent().getSerializableExtra("members");
-        members.sort((a, b) -> a.getArrivalTime().compareTo(b.getArrivalTime()));
+        members.sort((a, b) -> {
+            if (a.isAbsent() != b.isAbsent()) {
+                return a.isAbsent() ? 1 : -1;
+            }
+            return a.getArrivalTime().compareTo(b.getArrivalTime());
+        });
 
         List<RadarMember> lateMembers = new ArrayList<>();
+        boolean allArrived = true;
         for (RadarMember member : members) {
-            if (getLateMinutes(member) > 0) {
+            if (member.isAbsent() || getLateMinutes(member) > 0) {
                 lateMembers.add(member);
+            }
+            if (member.isAbsent()) {
+                allArrived = false;
             }
         }
 
         TextView tvDesc = findViewById(R.id.tv_end_desc);
-        String endTime = members.get(members.size() - 1).getArrivalTime();
-        tvDesc.setText(title + " · 전원 도착으로 " + endTime + "에 종료됐어요");
+        if (allArrived && !members.isEmpty()) {
+            String endTime = members.get(members.size() - 1).getArrivalTime();
+            tvDesc.setText(title + " · 전원 도착으로 " + endTime + "에 종료됐어요");
+        } else {
+            tvDesc.setText(title + " · 약속 시간이 지나 종료됐어요");
+        }
 
         showResult(lateMembers);
         showRows(members, lateMembers.size());
@@ -75,6 +88,7 @@ public class RadarEndActivity extends AppCompatActivity {
         TextView tvTitle = findViewById(R.id.tv_penalty_title);
         TextView tvSub = findViewById(R.id.tv_penalty_sub);
         String penalty = getIntent().getStringExtra("penalty");
+        String action = (penalty == null || penalty.isEmpty()) ? "지각했어요!" : penalty + " 사요!";
 
         if (lateMembers.isEmpty()) {
             cardPenalty.setVisibility(View.GONE);
@@ -85,11 +99,15 @@ public class RadarEndActivity extends AppCompatActivity {
             tvAvatar.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, member.getColorResId())));
 
             if (member.isMe()) {
-                tvTitle.setText("내가 " + penalty + " 사요!");
+                tvTitle.setText("내가 " + action);
             } else {
-                tvTitle.setText(member.getName() + "님이 " + penalty + " 사요!");
+                tvTitle.setText(member.getName() + "님이 " + action);
             }
-            tvSub.setText(member.getArrivalTime() + " 도착");
+            if (member.isAbsent()) {
+                tvSub.setText("도착하지 못했어요");
+            } else {
+                tvSub.setText(member.getArrivalTime() + " 도착");
+            }
         } else {
             tvAvatar.setVisibility(View.GONE);
             layoutAvatars.setVisibility(View.VISIBLE);
@@ -114,7 +132,7 @@ public class RadarEndActivity extends AppCompatActivity {
                 names += member.getName();
             }
 
-            tvTitle.setText(lateMembers.size() + "명이 " + penalty + " 사요!");
+            tvTitle.setText(lateMembers.size() + "명이 " + action);
             tvSub.setText(names);
         }
     }
@@ -136,8 +154,9 @@ public class RadarEndActivity extends AppCompatActivity {
 
         for (RadarMember member : members) {
             int lateMinutes = getLateMinutes(member);
+            boolean late = member.isAbsent() || lateMinutes > 0;
 
-            if (manyLate && lateMinutes > 0 && !labelAdded) {
+            if (manyLate && late && !labelAdded) {
                 TextView tvLabel = (TextView) getLayoutInflater().inflate(R.layout.item_end_late_label, layoutRows, false);
                 tvLabel.setText("지각 " + lateCount + "명");
                 layoutRows.addView(tvLabel);
@@ -151,14 +170,19 @@ public class RadarEndActivity extends AppCompatActivity {
             TextView tvInfo = row.findViewById(R.id.tv_end_info);
             TextView tvChip = row.findViewById(R.id.tv_end_chip);
 
-            tvRank.setText(String.valueOf(rank));
+            tvRank.setText(member.isAbsent() ? "-" : String.valueOf(rank));
             tvAvatar.setText(member.getName().substring(0, 1));
             tvAvatar.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, member.getColorResId())));
             tvName.setText(member.getName());
 
-            if (lateMinutes > 0) {
-                tvInfo.setText(member.getArrivalTime() + " · " + lateMinutes + "분 지각");
-                tvChip.setText("벌칙");
+            if (late) {
+                if (member.isAbsent()) {
+                    tvInfo.setText("도착하지 못했어요");
+                } else {
+                    tvInfo.setText(member.getArrivalTime() + " · " + lateMinutes + "분 지각");
+                }
+                String penalty = getIntent().getStringExtra("penalty");
+                tvChip.setText(penalty == null || penalty.isEmpty() ? "지각" : "벌칙");
                 tvChip.setBackgroundResource(R.drawable.bg_chip_penalty);
                 tvChip.setTextColor(ContextCompat.getColor(this, R.color.white));
                 if (manyLate) {
@@ -186,7 +210,10 @@ public class RadarEndActivity extends AppCompatActivity {
     }
 
     private int getLateMinutes(RadarMember member) {
-        return toMinutes(member.getArrivalTime()) - toMinutes(appointmentTime);
+        if (member.isAbsent() || member.getLateMinutes() > 0) {
+            return member.getLateMinutes();
+        }
+        return Math.min(toMinutes(member.getArrivalTime()) - toMinutes(appointmentTime), 0);
     }
 
     private int toMinutes(String time) {

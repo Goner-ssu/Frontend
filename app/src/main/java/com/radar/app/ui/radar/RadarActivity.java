@@ -164,6 +164,7 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
     }
 
     private void applyDetail(JSONObject json) {
+        boolean firstLoad = appointment == null;
         String time = json.optString("appointmentTime");
         appointment = new Appointment(appointmentId, json.optString("title"),
                 TimeUtil.month(time), TimeUtil.date(time), TimeUtil.time(time),
@@ -188,6 +189,7 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
                         p.optString("friendCode"), color,
                         p.optBoolean("isMe"), TimeUtil.time(p.optString("departedAt")),
                         agreeUids.contains(uid), TimeUtil.time(p.optString("arrivedAt")));
+                member.setResult(p.optInt("lateMinutes"), status.equals("ABSENT"));
                 for (RadarMember old : members) {
                     if (old.getUid().equals(uid)) {
                         member.copyLocalState(old);
@@ -197,7 +199,9 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
                     if (!member.getDepartTime().isEmpty()) isDeparted = true;
                     if (!member.getArrivalTime().isEmpty() && !isArrived) {
                         isArrived = true;
-                        onArrived();
+                        if (!firstLoad) {
+                            Toast.makeText(this, "목적지에 도착했어요", Toast.LENGTH_SHORT).show();
+                        }
                     }
                 }
                 newMembers.add(member);
@@ -205,6 +209,12 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
         }
         members = newMembers;
         postponeLeft = postpone == null ? 1 : 0;
+
+        if (json.optString("status").equals("ENDED")) {
+            openEndScreen();
+            return;
+        }
+        scheduleFinish(TimeUtil.parse(json.optString("endTime")));
 
         showAppointmentInfo();
         addMemberAvatars();
@@ -873,10 +883,31 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
         findViewById(R.id.card_postpone_incoming).setVisibility(View.GONE);
     }
 
-    private void onArrived() {
-        Toast.makeText(this, "목적지에 도착했어요", Toast.LENGTH_SHORT).show();
-        btnMain.postDelayed(() -> arriveOthers(), 10000);
+    private void scheduleFinish(Date endTime) {
+        if (endTime == null) return;
+        btnMain.removeCallbacks(finishRunnable);
+        long delay = Math.max(endTime.getTime() - System.currentTimeMillis(), 0);
+        btnMain.postDelayed(finishRunnable, delay + 1000);
     }
+
+    private final Runnable finishRunnable = () -> {
+        JSONObject body = new JSONObject();
+        try {
+            body.put("appointmentId", appointmentId);
+        } catch (Exception e) {
+        }
+        ApiClient.post(ApiClient.ARRIVAL + "/finish", body, new ApiClient.Callback() {
+            @Override
+            public void onSuccess(JSONObject result) {
+                if (isFinishing()) return;
+                loadDetail();
+            }
+
+            @Override
+            public void onError(String error) {
+            }
+        });
+    };
 
     private void showArrivalSheet() {
         BottomSheetDialog dialog = new BottomSheetDialog(this);
@@ -984,14 +1015,9 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
         return Integer.parseInt(parts[0]) * 60 + Integer.parseInt(parts[1]);
     }
 
-    private void arriveOthers() {
-        String now = new SimpleDateFormat("HH:mm", Locale.KOREA).format(new Date());
-
-        for (RadarMember member : members) {
-            if (member.getArrivalTime().isEmpty()) {
-                member.setArrivalTime(now);
-            }
-        }
+    private void openEndScreen() {
+        if (isFinishing()) return;
+        stopService(new Intent(this, LocationService.class));
 
         Intent intent = new Intent(this, RadarEndActivity.class);
         intent.putExtra("title", appointment.getTitle());
@@ -1137,6 +1163,9 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
         }
         if (locationsListener != null) {
             locationsRef.removeEventListener(locationsListener);
+        }
+        if (btnMain != null) {
+            btnMain.removeCallbacks(finishRunnable);
         }
     }
 }

@@ -16,6 +16,8 @@ public class RadarMember implements Serializable {
     private boolean postponeAccepted;
     private String arrivalTime;
     private int pokeCount = 0;
+    private int lateMinutes = 0;
+    private boolean absent = false;
 
     public RadarMember(String uid, String name, String friendCode, int colorResId, boolean isMe,
                        String departTime, boolean postponeAccepted, String arrivalTime) {
@@ -41,6 +43,13 @@ public class RadarMember implements Serializable {
     public boolean isPostponeAccepted() { return postponeAccepted; }
     public String getArrivalTime() { return arrivalTime; }
     public int getPokeCount() { return pokeCount; }
+    public int getLateMinutes() { return lateMinutes; }
+    public boolean isAbsent() { return absent; }
+
+    public void setResult(int lateMinutes, boolean absent) {
+        this.lateMinutes = lateMinutes;
+        this.absent = absent;
+    }
 
     public void setArrivalTime(String arrivalTime) {
         this.arrivalTime = arrivalTime;
