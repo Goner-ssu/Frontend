@@ -16,7 +16,7 @@ import java.util.List;
 public class PlaceRepo {
 
     public Task<List<Place>> search(String query) {
-        String url = ApiClient.PLACE_URL + "/search?query=" + Uri.encode(query);
+        String url = ApiClient.PLACE_SEARCH_URL + "/search?query=" + Uri.encode(query);
         return ServerApi.get(url).continueWith(task -> {
             JSONArray arr = task.getResult().getJSONArray("places");
             List<Place> list = new ArrayList<>();
