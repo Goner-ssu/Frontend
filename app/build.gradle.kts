@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.google.services)
+    alias(libs.plugins.oss.licenses)
 }
 
 android {
@@ -27,6 +28,9 @@ android {
             }
         }
     }
+    buildFeatures {
+        buildConfig = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
@@ -49,5 +53,14 @@ dependencies {
     implementation(libs.firebase.firestore)
     implementation(libs.firebase.database)
     implementation(libs.firebase.messaging)
+    implementation(libs.glide)
+    // QR: 내 코드 QR 만들기(ZXing) + 카메라로 읽기(CameraX + ML Kit)
+    implementation(libs.zxing.core)
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.lifecycle)
+    implementation(libs.camera.view)
+    implementation(libs.mlkit.barcode)
+    // 마이페이지 오픈소스 라이선스 화면
+    implementation(libs.oss.licenses)
     implementation(libs.play.services.auth)
 }

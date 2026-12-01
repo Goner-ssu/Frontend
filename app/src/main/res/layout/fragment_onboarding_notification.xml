@@ -27,7 +27,7 @@
                 android:layout_height="140dp"
                 android:background="@drawable/bg_circle_icon"
                 android:padding="46dp"
-                android:src="@drawable/ic_bell" />
+                android:src="@drawable/ic_bell_onboarding" />
 
             <TextView
                 android:layout_width="wrap_content"

@@ -7,11 +7,11 @@ import android.graphics.drawable.ColorDrawable;
 import android.view.LayoutInflater;
 import android.view.View;
 
-import com.goner.app.databinding.DialogConfirmBinding;
+import com.goner.app.databinding.DialogConfirmAccountBinding;
 
 public class ConfirmDialog {
     public static void show(Context context, int title, int message, int okText, View.OnClickListener okListener) {
-        DialogConfirmBinding binding = DialogConfirmBinding.inflate(LayoutInflater.from(context));
+        DialogConfirmAccountBinding binding = DialogConfirmAccountBinding.inflate(LayoutInflater.from(context));
 
         binding.dialogtitle.setText(title);
         binding.dialogsub.setText(message);

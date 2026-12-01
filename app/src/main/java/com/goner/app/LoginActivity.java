@@ -1,6 +1,7 @@
 package com.goner.app;
 
 import android.content.Intent;
+import com.goner.app.main.MainActivity;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
