@@ -16,15 +16,15 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 public class ApiClient {
-    public static final String CHECK_FRIEND_CODE_URL = "http://localhost:8081";
-    public static final String SAVE_PROFILE_URL = "http://localhost:8082";
-    public static final String COMPLETE_ONBOARDING_URL = "http://localhost:8083";
-    public static final String GET_ME_URL = "http://localhost:8084";
-    public static final String DELETE_ACCOUNT_URL = "http://localhost:8085";
-    // 친구·장소·약속 (김의송 추가, docs/API.md 포트 기준)
-    public static final String FRIEND_URL = "http://localhost:8086";
-    public static final String PLACE_URL = "http://localhost:8087";
-    public static final String APPOINTMENT_URL = "http://localhost:8088";
+    public static final String CHECK_FRIEND_CODE_URL = "https://check-friend-code-1060141471388.asia-northeast3.run.app";
+    public static final String SAVE_PROFILE_URL = "https://save-profile-1060141471388.asia-northeast3.run.app";
+    public static final String COMPLETE_ONBOARDING_URL = "https://complete-onboarding-1060141471388.asia-northeast3.run.app";
+    public static final String GET_ME_URL = "https://get-me-1060141471388.asia-northeast3.run.app";
+    public static final String DELETE_ACCOUNT_URL = "https://delete-account-1060141471388.asia-northeast3.run.app";
+    // 친구·장소·약속 (배포 주소, 백엔드 docs/API.md 기준)
+    public static final String FRIEND_URL = "https://friend-1060141471388.asia-northeast3.run.app";
+    public static final String PLACE_URL = "https://place-search-1060141471388.asia-northeast3.run.app";
+    public static final String APPOINTMENT_URL = "https://appointment-1060141471388.asia-northeast3.run.app";
 
     public interface Callback {
         void onResult(int statusCode, String body);

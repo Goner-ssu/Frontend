@@ -1,6 +1,7 @@
 package com.goner.app.data.model;
 
 import com.google.firebase.Timestamp;
+import com.google.firebase.firestore.PropertyName;
 
 // users/{uid}
 public class User {
@@ -27,7 +28,10 @@ public class User {
     public String getNickname() { return nickname; }
     public void setNickname(String nickname) { this.nickname = nickname; }
 
+    // 로그인 화면(LoginActivity)이 profileImageUrl 로 저장함
+    @PropertyName("profileImageUrl")
     public String getPhotoUrl() { return photoUrl; }
+    @PropertyName("profileImageUrl")
     public void setPhotoUrl(String photoUrl) { this.photoUrl = photoUrl; }
 
     public boolean isNotiEnabled() { return notiEnabled; }
