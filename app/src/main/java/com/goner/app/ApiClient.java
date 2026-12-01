@@ -27,6 +27,8 @@ public class ApiClient {
     public static final String APPOINTMENT_URL = "https://appointment-1060141471388.asia-northeast3.run.app";
     public static final String NOTIFICATION_URL = "https://notification-1060141471388.asia-northeast3.run.app";
     public static final String POSTPONE_URL = "https://postpone-1060141471388.asia-northeast3.run.app";
+    public static final String ARRIVAL_URL = "https://arrival-1060141471388.asia-northeast3.run.app";
+    public static final String RECORD_URL = "https://record-1060141471388.asia-northeast3.run.app";
 
     public interface Callback {
         void onResult(int statusCode, String body);

@@ -77,4 +77,21 @@
     <color name="text_color_1">#8A6E60</color>
     <color name="text_color_2">#5A4639</color>
     <color name="bg_field">#FFEFE3</color>
+
+    <color name="avatar_text_dark">#8A3A0A</color>
+    <color name="button_waiting">#D9CFC9</color>
+    <color name="chip_wait_text">#8A6E60</color>
+    <color name="member_1">#FFC898</color>
+    <color name="member_2">#FFAA5C</color>
+    <color name="member_3">#FF8C00</color>
+    <color name="member_4">#BF360C</color>
+    <color name="orange">#E65100</color>
+    <color name="orange_bright">#FB8C00</color>
+    <color name="orange_light">#FBE9E7</color>
+    <color name="progress_empty">#FFF1E6</color>
+    <color name="radar_border">#F8DCC8</color>
+    <color name="radar_map_bg">#FFEDE0</color>
+    <color name="radar_place">#8D6E63</color>
+    <color name="radar_sub">#6D5D57</color>
+    <color name="text_sub_radar">#5A4639</color>
 </resources>

@@ -1,7 +1,14 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.google.services)
     alias(libs.plugins.oss.licenses)
+}
+
+val localProps = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
 }
 
 android {
@@ -16,6 +23,7 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+        manifestPlaceholders["NCP_KEY_ID"] = localProps.getProperty("NCP_KEY_ID", "")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -63,4 +71,6 @@ dependencies {
     // 마이페이지 오픈소스 라이선스 화면
     implementation(libs.oss.licenses)
     implementation(libs.play.services.auth)
+    implementation(libs.naver.map)
+    implementation(libs.play.services.location)
 }

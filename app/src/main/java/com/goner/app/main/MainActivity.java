@@ -26,6 +26,7 @@ public class MainActivity extends AppCompatActivity {
 
     // 다른 화면에서 홈으로 돌아올 때 이 값에 문구 넣어주면 토스트 뜸 (약속 수정, 초대 참여)
     public static final String EXTRA_TOAST = "toast";
+    public static final String EXTRA_TAB = "tab";
 
     private static final String[] TAGS = {"record", "home", "mypage"};
     private static final String KEY_TAB = "tab";
@@ -52,7 +53,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         FragmentManager fm = getSupportFragmentManager();
-        int tab = BottomNavView.TAB_HOME;
+        int tab = getIntent().getIntExtra(EXTRA_TAB, BottomNavView.TAB_HOME);
         if (savedInstanceState == null) {
             // 탭 3개 다 미리 넣어두고 show/hide로 바꿈
             fragments[0] = new RecordFragment();
