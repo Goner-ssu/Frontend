@@ -12,7 +12,6 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.radar.app.R;
 import com.radar.app.data.model.Appointment;
-import com.radar.app.data.model.Participant;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -101,9 +100,13 @@ public class PastAppointmentAdapter extends RecyclerView.Adapter<RecyclerView.Vi
         holder.tvTitle.setText(a.getTitle());
         holder.tvDatePlace.setText(a.getDateTimePlace());
 
-        int lateCount = a.getLateCount();
-        if (lateCount > 0) {
-            holder.tvResult.setText("지각 " + lateCount + "명");
+        // 목록 API는 내 결과만 주므로 내 지각 여부를 표시
+        if (a.isMyAbsent()) {
+            holder.tvResult.setText("미도착");
+            holder.tvResult.setBackgroundResource(R.drawable.bg_chip_late);
+            holder.tvResult.setTextColor(0xFFFFFFFF);
+        } else if (a.getMyLateMinutes() > 0) {
+            holder.tvResult.setText(a.getMyLateMinutes() + "분 지각");
             holder.tvResult.setBackgroundResource(R.drawable.bg_chip_late);
             holder.tvResult.setTextColor(0xFFFFFFFF);
         } else {
@@ -117,7 +120,7 @@ public class PastAppointmentAdapter extends RecyclerView.Adapter<RecyclerView.Vi
         int size = dpToPx(context, 24);
         int gap = dpToPx(context, 4);
 
-        for (Participant p : a.getParticipants()) {
+        for (int i = 0; i < a.getMemberCount(); i++) {
             View dot = new View(context);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(size, size);
             params.setMarginEnd(gap);

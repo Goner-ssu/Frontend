@@ -42,7 +42,11 @@ public class MainActivity extends AppCompatActivity {
         });
 
         if (savedInstanceState == null) {
-            bottomNav.setSelectedItemId(R.id.nav_home);
+            if ("record".equals(getIntent().getStringExtra("tab"))) {
+                bottomNav.setSelectedItemId(R.id.nav_record);
+            } else {
+                bottomNav.setSelectedItemId(R.id.nav_home);
+            }
         }
     }
     private void showFragment(Fragment fragment) {

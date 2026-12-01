@@ -1,6 +1,8 @@
 package com.radar.app.data.model;
 
-public class RadarMember {
+import java.io.Serializable;
+
+public class RadarMember implements Serializable {
 
     private String name;
     private int colorResId;

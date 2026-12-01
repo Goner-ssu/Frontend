@@ -1,4 +1,5 @@
 package com.radar.app.ui.radar;
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -556,6 +557,7 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
         btnMain.setText("현황 보기");
         btnMain.setIcon(null);
         Toast.makeText(this, "목적지에 도착했어요", Toast.LENGTH_SHORT).show();
+        btnMain.postDelayed(() -> arriveOthers(), 10000);
     }
 
     private void showArrivalSheet() {
@@ -662,6 +664,23 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
     private int toMinutes(String time) {
         String[] parts = time.split(":");
         return Integer.parseInt(parts[0]) * 60 + Integer.parseInt(parts[1]);
+    }
+
+    private void arriveOthers() {
+        String now = new SimpleDateFormat("HH:mm", Locale.KOREA).format(new Date());
+
+        for (RadarMember member : members) {
+            if (member.getArrivalTime().isEmpty()) {
+                member.setArrivalTime(now);
+            }
+        }
+
+        Intent intent = new Intent(this, RadarEndActivity.class);
+        intent.putExtra("title", appointment.getTitle());
+        intent.putExtra("time", appointment.getTime());
+        intent.putExtra("members", new ArrayList<>(members));
+        startActivity(intent);
+        finish();
     }
     private void setMainButtonWaiting(boolean waiting) {
         int bgColor;

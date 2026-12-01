@@ -1,6 +1,7 @@
 import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.google.services)
 }
 
 val localProps = Properties().apply {
@@ -14,7 +15,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.radar.app"
+        applicationId = "com.goner.app"
         minSdk = 24
         targetSdk = 37
         versionCode = 1
@@ -46,4 +47,6 @@ dependencies {
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)
     implementation(libs.naver.map)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
 }

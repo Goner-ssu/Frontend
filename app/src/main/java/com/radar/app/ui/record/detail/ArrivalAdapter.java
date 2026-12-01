@@ -33,10 +33,14 @@ public class ArrivalAdapter extends RecyclerView.Adapter<ArrivalAdapter.ViewHold
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         Participant p = items.get(position);
 
-        holder.tvOrder.setText(String.valueOf(position + 1));
+        holder.tvOrder.setText(p.isAbsent() ? "-" : String.valueOf(position + 1));
         holder.tvName.setText(p.getName());
         holder.tvArrival.setText(p.getArrivalText());
-        holder.tvResult.setText(p.isLate() ? "지각" : "정시 도착");
+        if (p.isAbsent()) {
+            holder.tvResult.setText("미도착");
+        } else {
+            holder.tvResult.setText(p.isLate() ? "지각" : "정시 도착");
+        }
 
         if (p.isMe()) {
             holder.root.setBackgroundResource(R.drawable.bg_rank_row_me);

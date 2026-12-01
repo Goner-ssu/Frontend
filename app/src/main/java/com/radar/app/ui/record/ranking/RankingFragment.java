@@ -4,6 +4,7 @@ import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -12,9 +13,13 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.radar.app.R;
-import com.radar.app.data.DummyData;
+import com.radar.app.data.api.ApiClient;
 import com.radar.app.data.model.Ranking;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -26,6 +31,7 @@ public class RankingFragment extends Fragment {
     private TextView[] podiumNames = new TextView[3];
     private TextView[] podiumValues = new TextView[3];
     private RankingAdapter adapter;
+    private List<Ranking> rankingList = new ArrayList<>();
 
     public RankingFragment() {
         super(R.layout.fragment_ranking);
@@ -62,6 +68,32 @@ public class RankingFragment extends Fragment {
         });
 
         updateScreen();
+        loadRanking();
+    }
+
+    private void loadRanking() {
+        ApiClient.get(ApiClient.RECORD + "/ranking", new ApiClient.Callback() {
+            @Override
+            public void onSuccess(JSONObject result) {
+                if (!isAdded()) return;
+                rankingList = new ArrayList<>();
+                JSONArray array = result.optJSONArray("ranking");
+                if (array != null) {
+                    for (int i = 0; i < array.length(); i++) {
+                        JSONObject r = array.optJSONObject(i);
+                        rankingList.add(new Ranking(r.optString("nickname"), r.optInt("totalLateMinutes"),
+                                r.optInt("lateCount"), r.optBoolean("isMe")));
+                    }
+                }
+                updateScreen();
+            }
+
+            @Override
+            public void onError(String error) {
+                if (!isAdded()) return;
+                Toast.makeText(getContext(), "랭킹을 불러오지 못했어요 (" + error + ")", Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     private void updateScreen() {
@@ -73,20 +105,30 @@ public class RankingFragment extends Fragment {
             tvDescription.setText("지각한 횟수가 많은 순위예요 · 전체 기간");
         }
 
-        List<Ranking> list = DummyData.getRankingList();
+        List<Ranking> list = new ArrayList<>(rankingList);
         if (sortByMinutes) {
             Collections.sort(list, (a, b) -> b.getTotalLateMinutes() - a.getTotalLateMinutes());
         } else {
             Collections.sort(list, (a, b) -> b.getLateCount() - a.getLateCount());
         }
 
+        // 친구가 3명보다 적으면 빈 자리는 "-"로
         for (int i = 0; i < 3; i++) {
-            Ranking r = list.get(i);
-            podiumNames[i].setText(r.getName());
-            podiumValues[i].setText(getValueText(r));
+            if (i < list.size()) {
+                Ranking r = list.get(i);
+                podiumNames[i].setText(r.getName());
+                podiumValues[i].setText(getValueText(r));
+            } else {
+                podiumNames[i].setText("-");
+                podiumValues[i].setText("");
+            }
         }
 
-        adapter.setItems(list.subList(3, list.size()), sortByMinutes);
+        if (list.size() > 3) {
+            adapter.setItems(list.subList(3, list.size()), sortByMinutes);
+        } else {
+            adapter.setItems(new ArrayList<>(), sortByMinutes);
+        }
     }
 
     private String getValueText(Ranking r) {
