@@ -17,7 +17,6 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.radar.app.MainActivity;
 import com.radar.app.R;
-import com.radar.app.data.DummyData;
 import com.radar.app.data.model.RadarMember;
 
 import java.util.ArrayList;
@@ -75,7 +74,7 @@ public class RadarEndActivity extends AppCompatActivity {
         FrameLayout layoutAvatars = findViewById(R.id.layout_penalty_avatars);
         TextView tvTitle = findViewById(R.id.tv_penalty_title);
         TextView tvSub = findViewById(R.id.tv_penalty_sub);
-        String penalty = DummyData.getRadarPenalty();
+        String penalty = getIntent().getStringExtra("penalty");
 
         if (lateMembers.isEmpty()) {
             cardPenalty.setVisibility(View.GONE);

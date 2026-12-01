@@ -22,6 +22,7 @@ constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayo
 naver-map = { group = "com.naver.maps", name = "map-sdk", version.ref = "naverMap" }
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
 firebase-auth = { group = "com.google.firebase", name = "firebase-auth" }
+firebase-firestore = { group = "com.google.firebase", name = "firebase-firestore" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
