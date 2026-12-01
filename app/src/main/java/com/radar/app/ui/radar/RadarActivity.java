@@ -172,7 +172,8 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
 
                 String uid = p.optString("uid");
                 int color = MEMBER_COLORS[newMembers.size() % MEMBER_COLORS.length];
-                RadarMember member = new RadarMember(uid, p.optString("nickname"), color,
+                RadarMember member = new RadarMember(uid, p.optString("nickname"),
+                        p.optString("friendCode"), color,
                         p.optBoolean("isMe"), TimeUtil.time(p.optString("departedAt")),
                         agreeUids.contains(uid), TimeUtil.time(p.optString("arrivedAt")));
                 for (RadarMember old : members) {
@@ -387,11 +388,7 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
         tvDesc.setText(member.getName() + "님을 재촉해요");
         tvCount.setText("x" + member.getPokeCount());
 
-        card.setOnClickListener(v -> {
-            member.addPoke();
-            tvCount.setText("x" + member.getPokeCount());
-            Toast.makeText(this, member.getName() + "님을 콕 찔렀어요!", Toast.LENGTH_SHORT).show();
-        });
+        card.setOnClickListener(v -> poke(member, tvCount));
 
         dialog.show();
     }
@@ -448,9 +445,7 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
 
         btnSend.setOnClickListener(v -> {
             dialog.dismiss();
-            postponeLeft--;
-            postponeState = "PENDING";
-            showPostponeWaitCard(5 * 60 * 1000);
+            requestPostpone(selectedPostpone);
         });
 
         dialog.show();
@@ -659,14 +654,8 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
         tvNewTime.setText(addMinutes(appointment.getTime(), minutes));
         tvCount.setText("수락 " + accepted + " / " + total + " · 이미 도착한 사람도 투표해요");
 
-        card.findViewById(R.id.btn_incoming_accept).setOnClickListener(v -> {
-            hideIncomingPostponeCard();
-            Toast.makeText(this, "미루기 요청을 수락했어요", Toast.LENGTH_SHORT).show();
-        });
-        card.findViewById(R.id.btn_incoming_reject).setOnClickListener(v -> {
-            hideIncomingPostponeCard();
-            Toast.makeText(this, "미루기 요청을 거절했어요", Toast.LENGTH_SHORT).show();
-        });
+        card.findViewById(R.id.btn_incoming_accept).setOnClickListener(v -> votePostpone(true));
+        card.findViewById(R.id.btn_incoming_reject).setOnClickListener(v -> votePostpone(false));
 
         card.setVisibility(View.VISIBLE);
 
@@ -686,6 +675,97 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
             }
         };
         incomingTimer.start();
+    }
+
+    private JSONObject appointmentBody() {
+        JSONObject body = new JSONObject();
+        try {
+            body.put("appointmentId", appointmentId);
+        } catch (Exception e) {
+            // put은 키가 null일 때만 실패함
+        }
+        return body;
+    }
+
+    private void poke(RadarMember member, TextView tvCount) {
+        JSONObject body = appointmentBody();
+        try {
+            body.put("friendCode", member.getFriendCode());
+        } catch (Exception e) {
+        }
+        ApiClient.post(ApiClient.NOTIFICATION + "/poke", body, new ApiClient.Callback() {
+            @Override
+            public void onSuccess(JSONObject result) {
+                if (isFinishing()) return;
+                member.addPoke();
+                tvCount.setText("x" + member.getPokeCount());
+                if (result.optInt("sent") == 0) {
+                    // 상대가 알림을 껐거나 등록된 기기가 없음
+                    Toast.makeText(RadarActivity.this, member.getName() + "님이 알림을 받을 수 없어요", Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(RadarActivity.this, member.getName() + "님을 콕 찔렀어요!", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onError(String error) {
+                if (isFinishing()) return;
+                Toast.makeText(RadarActivity.this, "콕 찌르기 실패 (" + error + ")", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void requestPostpone(int minutes) {
+        JSONObject body = appointmentBody();
+        try {
+            body.put("minutes", minutes);
+        } catch (Exception e) {
+        }
+        ApiClient.post(ApiClient.POSTPONE + "/request", body, new ApiClient.Callback() {
+            @Override
+            public void onSuccess(JSONObject result) {
+                if (isFinishing()) return;
+                // 혼자인 약속은 바로 승인되므로 결과 카드가 뜨도록 미리 PENDING으로 둠
+                postponeState = "PENDING";
+                loadDetail();
+            }
+
+            @Override
+            public void onError(String error) {
+                if (isFinishing()) return;
+                if (error.equals("already_postponed")) {
+                    Toast.makeText(RadarActivity.this, "이 약속에서는 더 미룰 수 없어요", Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(RadarActivity.this, "미루기 요청 실패 (" + error + ")", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+    }
+
+    private void votePostpone(boolean agree) {
+        hideIncomingPostponeCard();
+        JSONObject body = appointmentBody();
+        try {
+            body.put("agree", agree);
+        } catch (Exception e) {
+        }
+        ApiClient.post(ApiClient.POSTPONE + "/vote", body, new ApiClient.Callback() {
+            @Override
+            public void onSuccess(JSONObject result) {
+                if (isFinishing()) return;
+                Toast.makeText(RadarActivity.this,
+                        agree ? "미루기 요청을 수락했어요" : "미루기 요청을 거절했어요", Toast.LENGTH_SHORT).show();
+                loadDetail();
+            }
+
+            @Override
+            public void onError(String error) {
+                if (isFinishing()) return;
+                Toast.makeText(RadarActivity.this, "투표 실패 (" + error + ")", Toast.LENGTH_SHORT).show();
+                // 아직 투표할 수 있으면 카드가 다시 뜸
+                loadDetail();
+            }
+        });
     }
 
     private void hideIncomingPostponeCard() {

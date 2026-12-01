@@ -6,6 +6,7 @@ public class RadarMember implements Serializable {
 
     private String uid;
     private String name;
+    private String friendCode;
     private int colorResId;
     private boolean hasLocation = false;
     private double latitude;
@@ -16,10 +17,11 @@ public class RadarMember implements Serializable {
     private String arrivalTime;
     private int pokeCount = 0;
 
-    public RadarMember(String uid, String name, int colorResId, boolean isMe,
+    public RadarMember(String uid, String name, String friendCode, int colorResId, boolean isMe,
                        String departTime, boolean postponeAccepted, String arrivalTime) {
         this.uid = uid;
         this.name = name;
+        this.friendCode = friendCode;
         this.colorResId = colorResId;
         this.isMe = isMe;
         this.departTime = departTime;
@@ -29,6 +31,7 @@ public class RadarMember implements Serializable {
 
     public String getUid() { return uid; }
     public String getName() { return name; }
+    public String getFriendCode() { return friendCode; }
     public int getColorResId() { return colorResId; }
     public boolean hasLocation() { return hasLocation; }
     public double getLatitude() { return latitude; }
