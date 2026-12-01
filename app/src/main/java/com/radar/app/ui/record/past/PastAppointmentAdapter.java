@@ -100,7 +100,6 @@ public class PastAppointmentAdapter extends RecyclerView.Adapter<RecyclerView.Vi
         holder.tvTitle.setText(a.getTitle());
         holder.tvDatePlace.setText(a.getDateTimePlace());
 
-        // 목록 API는 내 결과만 주므로 내 지각 여부를 표시
         if (a.isMyAbsent()) {
             holder.tvResult.setText("미도착");
             holder.tvResult.setBackgroundResource(R.drawable.bg_chip_late);

@@ -112,7 +112,6 @@ public class RankingFragment extends Fragment {
             Collections.sort(list, (a, b) -> b.getLateCount() - a.getLateCount());
         }
 
-        // 친구가 3명보다 적으면 빈 자리는 "-"로
         for (int i = 0; i < 3; i++) {
             if (i < list.size()) {
                 Ranking r = list.get(i);

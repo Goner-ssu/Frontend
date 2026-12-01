@@ -15,7 +15,6 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
-// 백엔드 API 호출. 로그인 토큰을 헤더에 붙이고 결과는 메인 스레드로 돌려줌
 public class ApiClient {
 
     public static final String APPOINTMENT = "https://appointment-1060141471388.asia-northeast3.run.app";

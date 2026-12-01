@@ -25,6 +25,18 @@ import com.naver.maps.map.overlay.Marker;
 import com.naver.maps.map.util.MarkerIcons;
 import com.radar.app.R;
 
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
+
+import androidx.annotation.NonNull;
+import androidx.core.app.ActivityCompat;
+
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ValueEventListener;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.radar.app.data.api.ApiClient;
@@ -71,7 +83,9 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
     private String penalty = "";
     private ListenerRegistration appointmentListener;
     private ListenerRegistration participantsListener;
-    // 미루기 카드 상태: NONE(없음), PENDING(투표 중 카드 표시), DONE(결과 표시함)
+    private DatabaseReference locationsRef;
+    private ValueEventListener locationsListener;
+    private static final int REQUEST_LOCATION = 100;
     private String postponeState = "NONE";
 
     private NaverMap naverMap;
@@ -118,12 +132,11 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
                 showPostponeSheet();
             }
         });
-        findViewById(R.id.btn_cancel_postpone).setVisibility(View.GONE); // 서버에 취소 기능이 없음
+        findViewById(R.id.btn_cancel_postpone).setVisibility(View.GONE);
         setupMap();
         listenAppointment();
     }
 
-    // 약속이나 참여자 정보가 바뀌면 상세 정보를 다시 불러옴 (처음 연결할 때도 한 번 불림)
     private void listenAppointment() {
         FirebaseFirestore db = FirebaseFirestore.getInstance();
         appointmentListener = db.collection("appointments").document(appointmentId)
@@ -167,7 +180,6 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
             for (int i = 0; i < array.length(); i++) {
                 JSONObject p = array.optJSONObject(i);
                 String status = p.optString("status");
-                // 초대만 받았거나 거절한 사람은 레이더에 안 보임
                 if (status.equals("INVITED") || status.equals("DECLINED")) continue;
 
                 String uid = p.optString("uid");
@@ -183,17 +195,26 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
                 }
                 if (member.isMe()) {
                     if (!member.getDepartTime().isEmpty()) isDeparted = true;
-                    if (!member.getArrivalTime().isEmpty()) isArrived = true;
+                    if (!member.getArrivalTime().isEmpty() && !isArrived) {
+                        isArrived = true;
+                        onArrived();
+                    }
                 }
                 newMembers.add(member);
             }
         }
         members = newMembers;
-        // 미루기는 약속당 1번만 가능 (부결도 포함)
         postponeLeft = postpone == null ? 1 : 0;
 
         showAppointmentInfo();
         addMemberAvatars();
+        if (isDeparted) {
+            listenLocations();
+            if (!isArrived && hasLocationPermission()
+                    && getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+                startLocationService();
+            }
+        }
         updateMainButton();
         updateMap();
         handlePostpone(postpone);
@@ -223,7 +244,6 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
         return "";
     }
 
-    // 서버의 미루기 상태를 보고 카드를 띄움
     private void handlePostpone(JSONObject postpone) {
         if (postpone == null) return;
 
@@ -232,7 +252,6 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
         Date expiresAt = TimeUtil.parse(postpone.optString("expiresAt"));
         long millisLeft = expiresAt == null ? 0 : expiresAt.getTime() - System.currentTimeMillis();
 
-        // 시간이 지났는데 PENDING이면 부결로 봄
         if (status.equals("PENDING") && millisLeft > 0) {
             postponeState = "PENDING";
             selectedPostpone = minutes;
@@ -244,7 +263,6 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
                 hideIncomingPostponeCard();
             }
         } else if (postponeState.equals("PENDING")) {
-            // 투표 중인 걸 보고 있었을 때만 결과 카드를 보여줌
             postponeState = "DONE";
             hidePostponeWaitCard();
             hideIncomingPostponeCard();
@@ -359,9 +377,95 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
     }
 
     private void depart() {
-        isDeparted = true;
-        updateMainButton();
-        updateMap();
+        if (!hasLocationPermission()) {
+            List<String> permissions = new ArrayList<>();
+            permissions.add(Manifest.permission.ACCESS_FINE_LOCATION);
+            permissions.add(Manifest.permission.ACCESS_COARSE_LOCATION);
+            if (Build.VERSION.SDK_INT >= 33) {
+                permissions.add(Manifest.permission.POST_NOTIFICATIONS);
+            }
+            ActivityCompat.requestPermissions(this, permissions.toArray(new String[0]), REQUEST_LOCATION);
+            return;
+        }
+
+        JSONObject body = new JSONObject();
+        try {
+            body.put("appointmentId", appointmentId);
+        } catch (Exception e) {
+        }
+        ApiClient.post(ApiClient.ARRIVAL + "/depart", body, new ApiClient.Callback() {
+            @Override
+            public void onSuccess(JSONObject result) {
+                if (isFinishing()) return;
+                isDeparted = true;
+                startLocationService();
+                listenLocations();
+                updateMainButton();
+                updateMap();
+            }
+
+            @Override
+            public void onError(String error) {
+                if (isFinishing()) return;
+                if (error.equals("too_early")) {
+                    Toast.makeText(RadarActivity.this, "약속 2시간 전부터 출발할 수 있어요", Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(RadarActivity.this, "출발하지 못했어요 (" + error + ")", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
+                                           @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQUEST_LOCATION) return;
+        if (hasLocationPermission()) {
+            depart();
+        } else {
+            Toast.makeText(this, "위치 권한이 있어야 출발할 수 있어요", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private boolean hasLocationPermission() {
+        return ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void startLocationService() {
+        Intent intent = new Intent(this, LocationService.class);
+        intent.putExtra(LocationService.EXTRA_APPOINTMENT_ID, appointmentId);
+        intent.putExtra(LocationService.EXTRA_DEST_LAT, destination.latitude);
+        intent.putExtra(LocationService.EXTRA_DEST_LNG, destination.longitude);
+        ContextCompat.startForegroundService(this, intent);
+    }
+
+    private void listenLocations() {
+        if (locationsListener != null) return;
+        locationsRef = FirebaseDatabase.getInstance().getReference("locations").child(appointmentId);
+        locationsListener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                for (DataSnapshot child : snapshot.getChildren()) {
+                    Double lat = child.child("lat").getValue(Double.class);
+                    Double lng = child.child("lng").getValue(Double.class);
+                    if (lat == null || lng == null) continue;
+                    for (RadarMember member : members) {
+                        if (member.getUid().equals(child.getKey())) {
+                            member.setLocation(lat, lng);
+                        }
+                    }
+                }
+                updateMap();
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                locationsListener = null;
+            }
+        };
+        locationsRef.addValueEventListener(locationsListener);
     }
     private void showPokeSheet(RadarMember member) {
         BottomSheetDialog dialog = new BottomSheetDialog(this);
@@ -534,7 +638,6 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
 
             @Override
             public void onFinish() {
-                // 투표 마감. 서버 상태를 다시 보고 결과 카드를 띄움
                 loadDetail();
             }
         };
@@ -551,7 +654,6 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
     }
 
     private void approvePostpone(int minutes) {
-        // 서버에서 받은 약속 시각은 이미 미뤄진 시각
         String newTime = appointment.getTime();
         String oldTime = addMinutes(newTime, -minutes);
 
@@ -682,7 +784,6 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
         try {
             body.put("appointmentId", appointmentId);
         } catch (Exception e) {
-            // put은 키가 null일 때만 실패함
         }
         return body;
     }
@@ -700,7 +801,6 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
                 member.addPoke();
                 tvCount.setText("x" + member.getPokeCount());
                 if (result.optInt("sent") == 0) {
-                    // 상대가 알림을 껐거나 등록된 기기가 없음
                     Toast.makeText(RadarActivity.this, member.getName() + "님이 알림을 받을 수 없어요", Toast.LENGTH_SHORT).show();
                 } else {
                     Toast.makeText(RadarActivity.this, member.getName() + "님을 콕 찔렀어요!", Toast.LENGTH_SHORT).show();
@@ -725,7 +825,6 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
             @Override
             public void onSuccess(JSONObject result) {
                 if (isFinishing()) return;
-                // 혼자인 약속은 바로 승인되므로 결과 카드가 뜨도록 미리 PENDING으로 둠
                 postponeState = "PENDING";
                 loadDetail();
             }
@@ -762,7 +861,6 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
             public void onError(String error) {
                 if (isFinishing()) return;
                 Toast.makeText(RadarActivity.this, "투표 실패 (" + error + ")", Toast.LENGTH_SHORT).show();
-                // 아직 투표할 수 있으면 카드가 다시 뜸
                 loadDetail();
             }
         });
@@ -775,18 +873,7 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
         findViewById(R.id.card_postpone_incoming).setVisibility(View.GONE);
     }
 
-    private void arrive() {
-        isArrived = true;
-        String now = new SimpleDateFormat("HH:mm", Locale.KOREA).format(new Date());
-
-        for (RadarMember member : members) {
-            if (member.isMe()) {
-                member.setArrivalTime(now);
-            }
-        }
-
-        btnMain.setText("현황 보기");
-        btnMain.setIcon(null);
+    private void onArrived() {
         Toast.makeText(this, "목적지에 도착했어요", Toast.LENGTH_SHORT).show();
         btnMain.postDelayed(() -> arriveOthers(), 10000);
     }
@@ -955,18 +1042,10 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
         destinationMarker = new Marker();
         destinationMarker.setIcon(MarkerIcons.BLACK);
         destinationMarker.setIconTintColor(ContextCompat.getColor(this, R.color.orange));
-        destinationMarker.setOnClickListener(overlay -> {
-            if (isDeparted && !isArrived
-                    && findViewById(R.id.card_postpone_wait).getVisibility() != View.VISIBLE) {
-                arrive();
-            }
-            return true;
-        });
 
         updateMap();
     }
 
-    // 지도는 약속 정보를 받은 뒤에 그림. 정보가 바뀔 때마다 멤버 마커를 다시 만듦
     private void updateMap() {
         if (naverMap == null || destination == null) return;
         boolean first = destinationMarker.getMap() == null;
@@ -985,7 +1064,6 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
 
     private void addMemberMarkers() {
         for (RadarMember member : members) {
-            // 위치를 아직 모르는 사람은 표시하지 않음
             if (!member.hasLocation()) continue;
             Marker marker = new Marker();
             marker.setPosition(new LatLng(member.getLatitude(), member.getLongitude()));
@@ -1010,7 +1088,6 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
         for (RadarMember member : members) {
             if (member.hasLocation()) anyLocation = true;
         }
-        // 아무 위치도 없으면 목적지만 보여줌
         if (!anyLocation) {
             naverMap.moveCamera(CameraUpdate.scrollAndZoomTo(destination, 15));
             return;
@@ -1057,6 +1134,9 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
         }
         if (participantsListener != null) {
             participantsListener.remove();
+        }
+        if (locationsListener != null) {
+            locationsRef.removeEventListener(locationsListener);
         }
     }
 }

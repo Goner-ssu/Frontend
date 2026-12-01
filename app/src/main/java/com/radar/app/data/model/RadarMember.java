@@ -52,7 +52,6 @@ public class RadarMember implements Serializable {
         this.hasLocation = true;
     }
 
-    // 새로 불러온 정보로 바꿀 때 화면에서만 쓰던 값은 그대로 가져옴
     public void copyLocalState(RadarMember old) {
         this.pokeCount = old.pokeCount;
         if (old.hasLocation) {

@@ -91,14 +91,12 @@ public class RecordDetailActivity extends AppCompatActivity {
                 }
             }
         }
-        // 도착 순위(rank) 순서로 정렬
         Collections.sort(arrivedJson, (a, b) -> a.optInt("rank") - b.optInt("rank"));
 
         List<Participant> participants = new ArrayList<>();
         for (JSONObject p : arrivedJson) {
             String arrivedAt = p.optString("arrivedAt");
             int lateMinutes = p.optInt("lateMinutes");
-            // 서버는 일찍 온 경우 0을 주므로 몇 분 일찍 왔는지는 직접 계산
             Date arrivedDate = TimeUtil.parse(arrivedAt);
             if (lateMinutes == 0 && arrivedDate != null && appointmentDate != null) {
                 lateMinutes = -(int) ((appointmentDate.getTime() - arrivedDate.getTime()) / 60000);
@@ -106,7 +104,6 @@ public class RecordDetailActivity extends AppCompatActivity {
             participants.add(new Participant(p.optString("nickname"), TimeUtil.time(arrivedAt),
                     lateMinutes, p.optBoolean("isMe"), false));
         }
-        // 도착 못 한 사람은 맨 뒤에
         participants.addAll(absent);
 
         return new Appointment(json.optString("id"), json.optString("title"),

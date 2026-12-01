@@ -12,7 +12,6 @@ public class Appointment {
     private String place;
     private List<Participant> participants;
 
-    // 기록 목록에서만 사용 (목록 API는 참여자 대신 인원수와 내 결과만 줌)
     private int memberCount;
     private int myLateMinutes;
     private boolean myAbsent;
