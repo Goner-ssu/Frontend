@@ -121,20 +121,13 @@
                             tools:text="강남역 11번 출구" />
                     </LinearLayout>
 
-                    <!-- 지도 미리보기 자리 (지도는 레이더 파트) -->
+                    <!-- 약속 장소 지도 미리보기 (보기만, 조작 안 됨) -->
                     <FrameLayout
+                        android:id="@+id/map_preview"
                         android:layout_width="match_parent"
                         android:layout_height="@dimen/invite_map_height"
                         android:layout_marginTop="@dimen/invite_detail_gap"
-                        android:background="@drawable/bg_invite_map">
-
-                        <TextView
-                            style="@style/Text.Label13"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:text="@string/create_place_radar_placeholder" />
-                    </FrameLayout>
+                        android:background="@drawable/bg_invite_map" />
 
                     <!-- 벌칙 (없음이면 숨김) -->
                     <LinearLayout

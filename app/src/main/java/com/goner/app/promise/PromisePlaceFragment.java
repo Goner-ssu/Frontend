@@ -21,7 +21,6 @@ import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.goner.app.BuildConfig;
 import com.goner.app.R;
 import com.goner.app.data.model.Place;
 import com.goner.app.data.repo.PlaceRepo;
@@ -85,20 +84,6 @@ public class PromisePlaceFragment extends Fragment {
 
         if (hasPlace()) showPlace(); // 뒤로 왔을 때 고른 장소 다시 보여줌
         updateButton();
-
-        // 테스트용: debug 빌드에서만 버튼 보이고, 누르면 강남역으로 채움 (서버 배포되면 지워도 됨)
-        if (BuildConfig.DEBUG) {
-            View testButton = view.findViewById(R.id.button_test_place);
-            testButton.setVisibility(View.VISIBLE);
-            testButton.setOnClickListener(v -> {
-                Place test = new Place();
-                test.name = "강남역 2호선";
-                test.address = "서울 강남구 강남대로 396";
-                test.lng = 127.027619;
-                test.lat = 37.497952;
-                selectPlace(test);
-            });
-        }
     }
 
     // 레이더 화면이랑 같은 방식 (TextureView여야 카드 모서리대로 잘림)

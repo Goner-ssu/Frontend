@@ -51,11 +51,8 @@
     <string name="create_place_search_hint">장소 이름으로 검색</string>
     <string name="create_place_info">%1$s · %2$s</string>
     <string name="create_place_no_result">검색 결과가 없어요</string>
-    <string name="create_place_radar_placeholder">한성이형 여기다 레이더 넣어줘요~</string>
     <string name="create_place_map_pick">지도에서 고른 위치</string>
     <string name="create_place_failed">장소를 검색하지 못했어요. 다시 시도해 주세요</string>
-    <string name="create_place_test_fill">[테스트] 강남역으로 채우기</string>
-    <string name="create_friends_test_fill">[테스트] 친구 4명 넣기</string>
 
     <!-- 약속 요약 / 저장 -->
     <string name="create_summary_title">이대로 만들까요?</string>
