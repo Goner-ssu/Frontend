@@ -16,6 +16,8 @@ zxing = "3.5.3"
 ossLicenses = "17.5.3"
 ossLicensesPlugin = "0.13.0"
 playServicesAuth = "21.3.0"
+naverMap = "3.23.0"
+playServicesLocation = "21.3.0"
 
 [libraries]
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -39,6 +41,8 @@ mlkit-barcode = { group = "com.google.mlkit", name = "barcode-scanning", version
 zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
 oss-licenses = { group = "com.google.android.gms", name = "play-services-oss-licenses", version.ref = "ossLicenses" }
 play-services-auth = { group = "com.google.android.gms", name = "play-services-auth", version.ref = "playServicesAuth" }
+naver-map = { group = "com.naver.maps", name = "map-sdk", version.ref = "naverMap" }
+play-services-location = { group = "com.google.android.gms", name = "play-services-location", version.ref = "playServicesLocation" }
 
 
 [plugins]
