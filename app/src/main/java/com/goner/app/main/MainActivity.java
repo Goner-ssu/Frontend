@@ -1,7 +1,9 @@
 package com.goner.app.main;
 
+import com.goner.app.data.repo.FcmTokenRepo;
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.widget.TextView;
 
@@ -55,6 +57,10 @@ public class MainActivity extends AppCompatActivity {
         FragmentManager fm = getSupportFragmentManager();
         int tab = getIntent().getIntExtra(EXTRA_TAB, BottomNavView.TAB_HOME);
         if (savedInstanceState == null) {
+            // 로그인된 상태로 들어오는 곳이라 여기서 푸시 토큰 등록
+            FcmTokenRepo.register()
+                    .addOnSuccessListener(v -> Log.d("Push", "토큰 등록 완료"))
+                    .addOnFailureListener(e -> Log.w("Push", "토큰 등록 실패", e));
             // 탭 3개 다 미리 넣어두고 show/hide로 바꿈
             fragments[0] = new RecordFragment();
             fragments[1] = new HomeFragment();

@@ -15,6 +15,7 @@ import org.json.JSONObject;
 
 import java.time.Instant;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -143,10 +144,12 @@ public class AppointmentRepo {
         });
     }
 
+    private static final DateTimeFormatter SERVER_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssXXX");
+
     private JSONObject toBody(Form form) throws JSONException {
         // 서버는 "2027-01-01T19:00:00+09:00" 같은 시각 문자열을 받음
         String time = form.appointmentTime.toDate().toInstant()
-                .atZone(ZoneId.of("Asia/Seoul")).toOffsetDateTime().toString();
+                .atZone(ZoneId.of("Asia/Seoul")).format(SERVER_TIME); // toString()은 초가 0이면 ":00"을 빼먹어서 서버가 invalid_time 냄
         return new JSONObject()
                 .put("title", form.title)
                 .put("placeName", form.placeName)
