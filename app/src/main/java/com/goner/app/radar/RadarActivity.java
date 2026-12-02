@@ -2,6 +2,7 @@ package com.goner.app.radar;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -465,6 +466,8 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
 
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
+                // 아직 아무도 출발 안 했으면 거부됨. null 로 두면 다음 loadDetail 때 다시 구독
+                Log.w("RadarActivity", "위치 구독 실패: " + error.getMessage());
                 locationsListener = null;
             }
         };
