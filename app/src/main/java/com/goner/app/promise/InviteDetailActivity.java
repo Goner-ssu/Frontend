@@ -12,6 +12,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
+import androidx.fragment.app.FragmentManager;
 
 import com.goner.app.R;
 import com.goner.app.common.AvatarView;
@@ -24,6 +26,12 @@ import com.goner.app.data.repo.AppointmentRepo;
 import com.goner.app.main.MainActivity;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.firebase.auth.FirebaseAuth;
+import com.naver.maps.geometry.LatLng;
+import com.naver.maps.map.CameraPosition;
+import com.naver.maps.map.MapFragment;
+import com.naver.maps.map.NaverMapOptions;
+import com.naver.maps.map.overlay.Marker;
+import com.naver.maps.map.util.MarkerIcons;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -107,6 +115,34 @@ public class InviteDetailActivity extends AppCompatActivity {
         finish();
     }
 
+    // 약속 장소 미리보기. 스크롤 화면 안이라 지도는 못 움직이게 막음
+    private void showMap(double lat, double lng) {
+        View box = findViewById(R.id.map_preview);
+        if (Double.isNaN(lat) || Double.isNaN(lng) || (lat == 0 && lng == 0)) {
+            box.setVisibility(View.GONE);
+            return;
+        }
+        box.setClipToOutline(true);
+        FragmentManager fm = getSupportFragmentManager();
+        MapFragment mapFragment = (MapFragment) fm.findFragmentById(R.id.map_preview);
+        if (mapFragment == null) {
+            if (fm.isStateSaved()) return; // 백그라운드에서 응답 오면 commitNow 가 죽음
+            mapFragment = MapFragment.newInstance(new NaverMapOptions().useTextureView(true));
+            fm.beginTransaction().add(R.id.map_preview, mapFragment).commitNow();
+        }
+        LatLng pos = new LatLng(lat, lng);
+        mapFragment.getMapAsync(map -> {
+            map.getUiSettings().setAllGesturesEnabled(false);
+            map.getUiSettings().setZoomControlEnabled(false);
+            map.getUiSettings().setScaleBarEnabled(false);
+            map.setCameraPosition(new CameraPosition(pos, 15));
+            Marker marker = new Marker(pos);
+            marker.setIcon(MarkerIcons.BLACK);
+            marker.setIconTintColor(ContextCompat.getColor(this, R.color.orange));
+            marker.setMap(map);
+        });
+    }
+
     private void bind(Appointment a, List<Participant> participants) {
         String host = a.getHostNickname() == null ? "" : a.getHostNickname();
 
@@ -135,6 +171,7 @@ public class InviteDetailActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.text_time)).setText(
                 a.getAppointmentTime() == null ? "" : format.format(a.getAppointmentTime().toDate()));
         ((TextView) findViewById(R.id.text_place)).setText(a.getPlaceName());
+        showMap(a.getPlaceLat(), a.getPlaceLng());
 
         // 벌칙 없음이면 줄 숨김
         String penalty = PenaltyText.of(this, a.getPenaltyType(), a.getPenaltyText());

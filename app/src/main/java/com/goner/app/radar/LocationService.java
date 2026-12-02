@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.location.Location;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 
@@ -37,6 +38,7 @@ public class LocationService extends Service {
     public static final String EXTRA_APPOINTMENT_ID = "appointment_id";
     public static final String EXTRA_DEST_LAT = "dest_lat";
     public static final String EXTRA_DEST_LNG = "dest_lng";
+    public static final String EXTRA_END_TIME = "end_time"; // 약속 끝나는 시각 (millis). 이때 알아서 꺼짐
 
     private static final String CHANNEL_ID = "location";
     private static final float ARRIVE_DISTANCE = 100;
@@ -49,6 +51,8 @@ public class LocationService extends Service {
     private double destLng;
     private boolean tracking = false;
     private boolean arriving = false;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable stopAtEnd = this::stopSelf;
 
     private final LocationCallback locationCallback = new LocationCallback() {
         @Override
@@ -62,7 +66,16 @@ public class LocationService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        if (tracking || intent == null) {
+        if (intent == null) {
+            return START_NOT_STICKY;
+        }
+        // 미루기로 끝나는 시각이 바뀔 수 있어서 이미 돌고 있어도 매번 다시 잡음
+        long endTime = intent.getLongExtra(EXTRA_END_TIME, 0);
+        if (endTime > 0) {
+            handler.removeCallbacks(stopAtEnd);
+            handler.postDelayed(stopAtEnd, Math.max(endTime - System.currentTimeMillis(), 0));
+        }
+        if (tracking) {
             return START_NOT_STICKY;
         }
         appointmentId = intent.getStringExtra(EXTRA_APPOINTMENT_ID);
@@ -151,6 +164,7 @@ public class LocationService extends Service {
     @Override
     public void onDestroy() {
         super.onDestroy();
+        handler.removeCallbacks(stopAtEnd);
         if (locationClient != null) {
             locationClient.removeLocationUpdates(locationCallback);
         }

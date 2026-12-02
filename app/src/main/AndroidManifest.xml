@@ -109,6 +109,13 @@
             android:name=".radar.LocationService"
             android:exported="false"
             android:foregroundServiceType="location" />
+        <service
+            android:name=".notification.PushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
         <meta-data
             android:name="com.naver.maps.map.NCP_KEY_ID"
             android:value="${NCP_KEY_ID}" />

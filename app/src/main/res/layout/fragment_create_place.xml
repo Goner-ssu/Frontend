@@ -70,7 +70,7 @@
             tools:text="강남역 11번 출구 · 서울 강남구 강남대로 396" />
     </LinearLayout>
 
-    <!-- 지도 자리 (비워 둠, 나중에 레이더 파트에서 채움). 검색 결과는 여기 위에 뜸 -->
+    <!-- 지도 (검색 결과는 여기 위에 뜸) -->
     <FrameLayout
         android:id="@+id/map_card"
         android:layout_width="0dp"
@@ -87,28 +87,10 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/box_search">
 
-        <!-- 레이더 파트 자리 표시 -->
-        <TextView
-            style="@style/Text.Body16Main"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:gravity="center"
-            android:text="@string/create_place_radar_placeholder"
-            android:textColor="@color/text_sub" />
-
-        <!-- debug 빌드에서만 보임 (카카오 키 없을 때 테스트용) -->
-        <TextView
-            android:id="@+id/button_test_place"
-            style="@style/Text.Link14"
-            android:layout_width="wrap_content"
-            android:layout_height="@dimen/touch_target"
-            android:layout_gravity="bottom|center_horizontal"
-            android:background="?attr/selectableItemBackground"
-            android:gravity="center"
-            android:text="@string/create_place_test_fill"
-            android:visibility="gone"
-            tools:visibility="visible" />
+        <FrameLayout
+            android:id="@+id/map_fragment"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recycler_results"

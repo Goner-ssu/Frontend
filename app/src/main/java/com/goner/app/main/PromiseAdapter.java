@@ -1,6 +1,7 @@
 package com.goner.app.main;
 
 import android.content.Context;
+import android.content.Intent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -15,6 +16,7 @@ import com.goner.app.R;
 import com.goner.app.common.AvatarView;
 import com.goner.app.data.model.Appointment;
 import com.goner.app.data.model.Participant;
+import com.goner.app.radar.RadarActivity;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -93,6 +95,11 @@ public class PromiseAdapter extends RecyclerView.Adapter<PromiseAdapter.ViewHold
 
         holder.more.setVisibility(isHost ? View.VISIBLE : View.INVISIBLE);
         holder.more.setOnClickListener(v -> listener.onMenu(appointment));
+        holder.itemView.setOnClickListener(v -> {
+            Intent intent = new Intent(context, RadarActivity.class);
+            intent.putExtra(RadarActivity.EXTRA_APPOINTMENT_ID, appointment.getId());
+            context.startActivity(intent);
+        });
         holder.itemView.setOnLongClickListener(v -> {
             if (!isHost) return false;
             listener.onMenu(appointment);

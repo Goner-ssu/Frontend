@@ -91,6 +91,8 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
 
     private NaverMap naverMap;
     private Appointment appointment;
+    private Date appointmentAt; // 날짜까지 있는 약속 시각 (시:분만 비교하면 내일 약속·자정 넘김에서 틀림)
+    private Date endAt;
     private List<RadarMember> members = new ArrayList<>();
     private MaterialButton btnMain;
     private List<Marker> memberMarkers = new ArrayList<>();
@@ -165,6 +167,8 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
         appointment = new Appointment(appointmentId, json.optString("title"),
                 TimeUtil.month(time), TimeUtil.date(time), TimeUtil.time(time),
                 json.optString("placeName"), new ArrayList<>());
+        appointmentAt = TimeUtil.parse(time);
+        endAt = TimeUtil.parse(json.optString("endTime"));
         destination = new LatLng(json.optDouble("placeLat"), json.optDouble("placeLng"));
         penalty = toPenaltyText(json.optString("penaltyType"), json.optString("penaltyText"));
 
@@ -210,7 +214,7 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
             openEndScreen();
             return;
         }
-        scheduleFinish(TimeUtil.parse(json.optString("endTime")));
+        scheduleFinish(endAt);
 
         showAppointmentInfo();
         addMemberAvatars();
@@ -368,10 +372,7 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
         arrival.add(Calendar.MINUTE, travelMinutes);
         tvArrivalTime.setText(new SimpleDateFormat("HH:mm", Locale.KOREA).format(arrival.getTime()));
 
-        String[] parts = appointment.getTime().split(":");
-        int appointmentMinutes = Integer.parseInt(parts[0]) * 60 + Integer.parseInt(parts[1]);
-        int arrivalMinutes = arrival.get(Calendar.HOUR_OF_DAY) * 60 + arrival.get(Calendar.MINUTE);
-        int diff = appointmentMinutes - arrivalMinutes;
+        int diff = minutesBetween(arrival.getTime(), appointmentAt);
 
         if (diff > 0) {
             tvArrivalDiff.setText("약속보다 " + diff + "분 일찍 도착해요");
@@ -439,6 +440,7 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
         intent.putExtra(LocationService.EXTRA_APPOINTMENT_ID, appointmentId);
         intent.putExtra(LocationService.EXTRA_DEST_LAT, destination.latitude);
         intent.putExtra(LocationService.EXTRA_DEST_LNG, destination.longitude);
+        if (endAt != null) intent.putExtra(LocationService.EXTRA_END_TIME, endAt.getTime());
         ContextCompat.startForegroundService(this, intent);
     }
 
@@ -499,13 +501,13 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
     }
 
     private int getMinutesLeft() {
-        Calendar now = Calendar.getInstance();
-        int nowMinutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
+        return Math.max(minutesBetween(new Date(), appointmentAt), 0);
+    }
 
-        String[] parts = appointment.getTime().split(":");
-        int appointmentMinutes = Integer.parseInt(parts[0]) * 60 + Integer.parseInt(parts[1]);
-
-        return Math.max(appointmentMinutes - nowMinutes, 0);
+    // from → to 까지 몇 분인지 (to 가 앞이면 음수). 약속 시각 못 읽었으면 0
+    private static int minutesBetween(Date from, Date to) {
+        if (from == null || to == null) return 0;
+        return (int) Math.round((to.getTime() - from.getTime()) / 60000.0);
     }
     private void showPostponeSheet() {
         BottomSheetDialog dialog = new BottomSheetDialog(this);
@@ -949,7 +951,8 @@ public class RadarActivity extends AppCompatActivity implements OnMapReadyCallba
             tvName.setText(member.getName());
             tvTime.setText(member.getArrivalTime() + " 도착");
 
-            int diff = toMinutes(appointment.getTime()) - toMinutes(member.getArrivalTime());
+            // 도착 시각은 시:분만 있어서 자정 넘긴 경우 ±12시간 안으로 맞춤
+            int diff = Math.floorMod(toMinutes(appointment.getTime()) - toMinutes(member.getArrivalTime()) + 720, 1440) - 720;
             if (diff >= 0) {
                 tvDiff.setText(diff + "분 일찍");
                 tvDiff.setTextColor(ContextCompat.getColor(this, R.color.orange));

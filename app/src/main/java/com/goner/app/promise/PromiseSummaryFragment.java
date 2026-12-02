@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
+import android.util.Log;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -126,6 +127,7 @@ public class PromiseSummaryFragment extends Fragment {
                 })
                 .addOnFailureListener(e -> {
                     if (!isAdded()) return;
+                    Log.w("PromiseSummary", "약속 저장 실패", e);
                     activity.showLoading(false);
                     Toast.makeText(requireContext(), R.string.create_failed, Toast.LENGTH_SHORT).show();
                 });

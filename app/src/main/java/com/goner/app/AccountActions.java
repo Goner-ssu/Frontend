@@ -5,11 +5,21 @@ import android.content.Intent;
 
 import com.google.android.gms.auth.api.signin.GoogleSignIn;
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
+import com.google.android.gms.tasks.Tasks;
+import com.goner.app.data.repo.FcmTokenRepo;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.GoogleAuthProvider;
 
+import java.util.concurrent.TimeUnit;
+
 public class AccountActions {
     public static void logout(Activity activity) {
+        // 로그아웃한 기기로 푸시 안 가게 토큰 먼저 지움. 실패하거나 느려도 로그아웃은 진행
+        Tasks.withTimeout(FcmTokenRepo.unregister(), 5, TimeUnit.SECONDS)
+                .addOnCompleteListener(activity, t -> signOut(activity));
+    }
+
+    private static void signOut(Activity activity) {
         FirebaseAuth.getInstance().signOut();
 
         GoogleSignInOptions gso = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
