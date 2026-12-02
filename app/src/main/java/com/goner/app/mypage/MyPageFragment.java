@@ -116,7 +116,7 @@ public class MyPageFragment extends Fragment {
         textNickname.setText(user.getNickname());
         textFriendCode.setText(getString(R.string.create_friends_code, friendCode));
         textStatAppointments.setText(String.valueOf(user.getAppointmentCount()));
-        if (!savingNoti) setSwitch(user.isNotiEnabled());
+        if (!savingNoti) setSwitch(user.isNotificationEnabled());
     }
 
     private void refreshCounts() {
@@ -138,7 +138,7 @@ public class MyPageFragment extends Fragment {
     private void saveNoti(boolean enabled) {
         savingNoti = true;
         switchNoti.setEnabled(false);
-        userRepo.setNotiEnabled(uid, enabled)
+        userRepo.setNotiEnabled(enabled)
                 .addOnCompleteListener(task -> {
                     savingNoti = false;
                     if (!isAdded()) return;

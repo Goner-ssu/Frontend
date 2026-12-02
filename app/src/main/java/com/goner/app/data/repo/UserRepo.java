@@ -1,13 +1,18 @@
 package com.goner.app.data.repo;
 
+import com.goner.app.ApiClient;
 import com.goner.app.data.DbPaths;
 import com.goner.app.data.model.User;
 import com.google.android.gms.tasks.Task;
+import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.ListenerRegistration;
 
-// 사용자 관련 Firestore 접근
+import org.json.JSONException;
+import org.json.JSONObject;
+
+// 사용자 정보 읽기 (Firestore), 알람 설정 저장 (서버)
 public class UserRepo {
 
     // 실시간으로 받을 때 (문서 없으면 null)
@@ -32,9 +37,17 @@ public class UserRepo {
                 });
     }
 
-    // 알람 ON/OFF (users.notiEnabled)
-    public Task<Void> setNotiEnabled(String uid, boolean enabled) {
-        return db.collection(DbPaths.USERS).document(uid).update("notiEnabled", enabled);
+    // 알람 ON/OFF. 서버가 users.notificationEnabled 에 저장하고 푸시 보낼 때 이 값을 봄
+    public Task<Void> setNotiEnabled(boolean enabled) {
+        try {
+            JSONObject body = new JSONObject().put("enabled", enabled);
+            return ServerApi.post(ApiClient.NOTIFICATION_URL + "/setting", body).continueWith(task -> {
+                task.getResult();
+                return null;
+            });
+        } catch (JSONException e) {
+            return Tasks.forException(e);
+        }
     }
 
     // 서버가 users 문서에 uid 필드를 안 넣어서 문서 id 로 채움

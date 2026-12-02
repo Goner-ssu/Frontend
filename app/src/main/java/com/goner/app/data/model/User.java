@@ -10,7 +10,7 @@ public class User {
     private String friendCode;
     private String nickname;
     private String photoUrl;
-    private boolean notiEnabled;
+    private boolean notificationEnabled; // 서버가 푸시 보낼지 볼 때 쓰는 값
     private long appointmentCount;  // 서버/레이더가 씀, 화면에서는 읽기만
     private long lateCount;
     private long totalLateMinutes;
@@ -34,8 +34,8 @@ public class User {
     @PropertyName("profileImageUrl")
     public void setPhotoUrl(String photoUrl) { this.photoUrl = photoUrl; }
 
-    public boolean isNotiEnabled() { return notiEnabled; }
-    public void setNotiEnabled(boolean notiEnabled) { this.notiEnabled = notiEnabled; }
+    public boolean isNotificationEnabled() { return notificationEnabled; }
+    public void setNotificationEnabled(boolean notificationEnabled) { this.notificationEnabled = notificationEnabled; }
 
     public long getAppointmentCount() { return appointmentCount; }
     public void setAppointmentCount(long appointmentCount) { this.appointmentCount = appointmentCount; }

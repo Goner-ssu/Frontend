@@ -11,6 +11,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.util.Log;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
@@ -131,7 +132,11 @@ public class LocationService extends Service {
                         arrive();
                     }
                 })
-                .addOnFailureListener(e -> stopSelf());
+                .addOnFailureListener(e -> {
+                    // 출발 안 했거나 공유 시한 지나면 서버 규칙이 막음 → 더 보낼 수 없어서 멈춤
+                    Log.w("LocationService", "위치 업로드 실패", e);
+                    stopSelf();
+                });
     }
 
     private boolean isNearDestination(Location location) {
