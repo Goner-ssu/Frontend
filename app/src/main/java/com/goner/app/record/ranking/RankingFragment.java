@@ -11,6 +11,7 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.goner.app.R;
 import com.goner.app.ApiClient;
@@ -32,6 +33,7 @@ public class RankingFragment extends Fragment {
     private TextView[] podiumNames = new TextView[3];
     private TextView[] podiumValues = new TextView[3];
     private RankingAdapter adapter;
+    private SwipeRefreshLayout swipe;
     private List<Ranking> rankingList = new ArrayList<>();
 
     public RankingFragment() {
@@ -68,13 +70,22 @@ public class RankingFragment extends Fragment {
             updateScreen();
         });
 
+        swipe = view.findViewById(R.id.swipe_ranking);
+        swipe.setOnRefreshListener(this::loadRanking);
+
         updateScreen();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
         loadRanking();
     }
 
-    private void loadRanking() {
+    public void loadRanking() {
         RadarRepo.get(ApiClient.RECORD_URL + "/ranking").addOnSuccessListener(result -> {
             if (!isAdded()) return;
+            swipe.setRefreshing(false);
             rankingList = new ArrayList<>();
             JSONArray array = result.optJSONArray("ranking");
             if (array != null) {
@@ -88,6 +99,7 @@ public class RankingFragment extends Fragment {
         }).addOnFailureListener(e -> {
             String error = RadarRepo.errorCode(e);
             if (!isAdded()) return;
+            swipe.setRefreshing(false);
             Toast.makeText(getContext(), "랭킹을 불러오지 못했어요 (" + error + ")", Toast.LENGTH_SHORT).show();
         });
     }

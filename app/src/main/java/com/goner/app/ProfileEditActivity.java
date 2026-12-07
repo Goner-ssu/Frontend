@@ -16,6 +16,8 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.goner.app.databinding.ActivityProfileEditBinding;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -73,6 +75,9 @@ public class ProfileEditActivity extends AppCompatActivity {
                 binding.friendCheck.setVisibility(View.GONE);
             }
         });
+
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user != null) binding.loginEmail.setText(user.getEmail());
 
         loadProfile();
 

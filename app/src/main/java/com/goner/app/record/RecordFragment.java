@@ -11,6 +11,8 @@ import androidx.viewpager2.widget.ViewPager2;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
 import com.goner.app.R;
+import com.goner.app.record.past.PastAppointmentFragment;
+import com.goner.app.record.ranking.RankingFragment;
 
 public class RecordFragment extends Fragment {
 
@@ -32,5 +34,16 @@ public class RecordFragment extends Fragment {
                 tab.setText("이전 약속");
             }
         }).attach();
+    }
+
+    @Override
+    public void onHiddenChanged(boolean hidden) {
+        super.onHiddenChanged(hidden);
+        if (hidden) return;
+        for (Fragment f : getChildFragmentManager().getFragments()) {
+            if (!f.isAdded() || f.getView() == null) continue;
+            if (f instanceof RankingFragment) ((RankingFragment) f).loadRanking();
+            if (f instanceof PastAppointmentFragment) ((PastAppointmentFragment) f).loadRecords();
+        }
     }
 }

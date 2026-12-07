@@ -363,5 +363,43 @@
     <string name="mypage5_5title">제5조 (동의 철회)</string>
     <string name="mypage5_5exp">이용자는 언제든지 기기 설정의 위치 권한을 꺼서 동의를 철회할 수 있습니다</string>
 
+    <string-array name="terms_location">
+        <item>@string/mypage5_1title</item>
+        <item>@string/mypage5_1exp</item>
+        <item>@string/mypage5_2title</item>
+        <item>@string/mypage5_2exp</item>
+        <item>@string/mypage5_3title</item>
+        <item>@string/mypage5_3exp</item>
+        <item>@string/mypage5_4title</item>
+        <item>@string/mypage5_4exp</item>
+        <item>@string/mypage5_5title</item>
+        <item>@string/mypage5_5exp</item>
+    </string-array>
+
+    <string-array name="terms_service">
+        <item>제1조 (목적)</item>
+        <item>이 약관은 goner가 제공하는 약속 관리 서비스의 이용 조건과 회사와 이용자의 권리·의무를 정합니다</item>
+        <item>제2조 (계정)</item>
+        <item>서비스는 Google 계정으로 가입하며, 이용자는 자신의 계정만 사용해야 하고 타인에게 양도하거나 빌려줄 수 없습니다</item>
+        <item>제3조 (서비스 내용)</item>
+        <item>약속 생성과 초대, 약속 참여자 간 실시간 위치 공유, 도착 순위와 지각 기록, 알림 기능을 제공합니다</item>
+        <item>제4조 (이용자의 의무)</item>
+        <item>타인의 정보를 도용하거나 서비스 운영을 방해하는 행위를 해서는 안 되며, 위반하면 서비스 이용이 제한될 수 있습니다</item>
+        <item>제5조 (탈퇴)</item>
+        <item>이용자는 마이페이지에서 언제든지 탈퇴할 수 있으며, 탈퇴하면 계정과 모든 기록이 삭제됩니다</item>
+    </string-array>
+
+    <string-array name="terms_privacy">
+        <item>제1조 (수집하는 항목)</item>
+        <item>Google 계정 이메일, 닉네임, 프로필 사진, 친구 코드, 약속 참여 중의 위치정보, 알림 발송을 위한 기기 토큰을 수집합니다</item>
+        <item>제2조 (이용 목적)</item>
+        <item>회원 식별, 친구 추가와 약속 초대, 실시간 위치 표시와 지각 판정, 알림 발송에만 이용합니다</item>
+        <item>제3조 (보유 및 파기)</item>
+        <item>개인정보는 회원 탈퇴 시 지체 없이 파기하며, 위치 좌표는 약속이 끝나면 즉시 파기합니다</item>
+        <item>제4조 (제3자 제공)</item>
+        <item>이용자의 동의 없이 개인정보를 외부에 제공하지 않습니다. 다만 닉네임, 프로필 사진, 약속 중 위치는 같은 약속의 참여자에게 표시됩니다</item>
+        <item>제5조 (이용자의 권리)</item>
+        <item>이용자는 프로필 수정에서 정보를 고칠 수 있고, 탈퇴하여 개인정보 삭제를 요청할 수 있습니다</item>
+    </string-array>
 
 </resources>

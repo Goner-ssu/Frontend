@@ -39,7 +39,7 @@ public class LocationService extends Service {
     public static final String EXTRA_APPOINTMENT_ID = "appointment_id";
     public static final String EXTRA_DEST_LAT = "dest_lat";
     public static final String EXTRA_DEST_LNG = "dest_lng";
-    public static final String EXTRA_END_TIME = "end_time"; // 약속 끝나는 시각 (millis). 이때 알아서 꺼짐
+    public static final String EXTRA_END_TIME = "end_time";
 
     private static final String CHANNEL_ID = "location";
     private static final float ARRIVE_DISTANCE = 100;
@@ -70,7 +70,6 @@ public class LocationService extends Service {
         if (intent == null) {
             return START_NOT_STICKY;
         }
-        // 미루기로 끝나는 시각이 바뀔 수 있어서 이미 돌고 있어도 매번 다시 잡음
         long endTime = intent.getLongExtra(EXTRA_END_TIME, 0);
         if (endTime > 0) {
             handler.removeCallbacks(stopAtEnd);
@@ -133,7 +132,6 @@ public class LocationService extends Service {
                     }
                 })
                 .addOnFailureListener(e -> {
-                    // 출발 안 했거나 공유 시한 지나면 서버 규칙이 막음 → 더 보낼 수 없어서 멈춤
                     Log.w("LocationService", "위치 업로드 실패", e);
                     stopSelf();
                 });

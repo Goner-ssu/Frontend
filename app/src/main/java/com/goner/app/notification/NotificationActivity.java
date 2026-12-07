@@ -10,6 +10,7 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.goner.app.R;
 import com.goner.app.common.ConfirmDialog;
@@ -39,6 +40,7 @@ public class NotificationActivity extends AppCompatActivity {
     private final FriendRepo friendRepo = new FriendRepo();
     private NotificationAdapter adapter;
     private RecyclerView recycler;
+    private SwipeRefreshLayout swipe;
     private View progress, emptyLayout, selectBar, deleteBar;
     private TextView buttonEdit, textSelectedCount;
     private ImageView imageSelectAll;
@@ -51,6 +53,8 @@ public class NotificationActivity extends AppCompatActivity {
         setContentView(R.layout.activity_notification);
 
         recycler = findViewById(R.id.recycler_notifications);
+        swipe = findViewById(R.id.swipe_notifications);
+        swipe.setOnRefreshListener(this::load);
         progress = findViewById(R.id.progress_notifications);
         emptyLayout = findViewById(R.id.layout_empty);
         selectBar = findViewById(R.id.layout_select_bar);
@@ -196,6 +200,7 @@ public class NotificationActivity extends AppCompatActivity {
     private void showList() {
         boolean hasItems = adapter.getItemCount() > 0;
         progress.setVisibility(View.GONE);
+        swipe.setRefreshing(false);
         recycler.setVisibility(hasItems ? View.VISIBLE : View.GONE);
         emptyLayout.setVisibility(hasItems ? View.GONE : View.VISIBLE);
         buttonEdit.setVisibility(hasItems ? View.VISIBLE : View.INVISIBLE);
@@ -204,6 +209,7 @@ public class NotificationActivity extends AppCompatActivity {
 
     private void setEditMode(boolean on) {
         editMode = on;
+        swipe.setEnabled(!on);
         buttonEdit.setText(on ? R.string.noti_done : R.string.noti_edit);
         selectBar.setVisibility(on ? View.VISIBLE : View.GONE);
         deleteBar.setVisibility(on ? View.VISIBLE : View.GONE);
