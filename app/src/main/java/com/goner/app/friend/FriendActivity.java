@@ -8,6 +8,7 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.goner.app.R;
 import com.goner.app.common.ConfirmDialog;
@@ -47,6 +48,7 @@ public class FriendActivity extends AppCompatActivity {
     private View[] tabLines;
     private FriendAdapter friendAdapter;
     private FriendRequestAdapter requestAdapter;
+    private SwipeRefreshLayout swipe;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -73,7 +75,13 @@ public class FriendActivity extends AppCompatActivity {
         tabLines = new View[]{findViewById(R.id.line_home), findViewById(R.id.line_received), findViewById(R.id.line_sent)};
 
         friendAdapter = new FriendAdapter(this::confirmDeleteFriend);
-        ((RecyclerView) findViewById(R.id.recycler_friends)).setAdapter(friendAdapter);
+        RecyclerView recyclerFriends = findViewById(R.id.recycler_friends);
+        recyclerFriends.setAdapter(friendAdapter);
+
+        swipe = findViewById(R.id.swipe_friend);
+        swipe.setOnRefreshListener(() -> showTab(tab));
+        swipe.setOnChildScrollUpCallback((parent, child) ->
+                (tab == TAB_HOME ? recyclerFriends : layoutRequests).canScrollVertically(-1));
         requestAdapter = new FriendRequestAdapter(new FriendRequestAdapter.Listener() {
             @Override
             public void onCancel(FriendRequest request) {
@@ -161,6 +169,7 @@ public class FriendActivity extends AppCompatActivity {
     }
 
     private void showFriends(List<Friend> list) {
+        swipe.setRefreshing(false);
         friendAdapter.setItems(list);
         textFriendCount.setText(getString(R.string.friend_count, list.size()));
         layoutFriendList.setVisibility(list.isEmpty() ? View.GONE : View.VISIBLE);
@@ -181,6 +190,7 @@ public class FriendActivity extends AppCompatActivity {
     }
 
     private void showRequests(List<FriendRequest> list) {
+        swipe.setRefreshing(false);
         requestAdapter.setItems(list, tab == TAB_SENT);
         textRequestEmpty.setText(tab == TAB_SENT ? R.string.request_empty_sent : R.string.request_empty_received);
         textRequestEmpty.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);

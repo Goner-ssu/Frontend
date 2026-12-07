@@ -32,9 +32,9 @@ public final class Nav {
                 R.string.mypage2_logoutbutton, v -> AccountActions.logout(activity));
     }
 
-    // 지금은 위치정보 약관 화면 하나뿐이라 type 상관없이 그 화면 (나머지 약관은 팀원이 만들면 나누기)
     public static void openTerms(Context context, String type) {
-        context.startActivity(new Intent(context, TermsActivity.class));
+        context.startActivity(new Intent(context, TermsActivity.class)
+                .putExtra(TermsActivity.EXTRA_TYPE, type));
     }
 
     public static void openWithdraw(Context context) {

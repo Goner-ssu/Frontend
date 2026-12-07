@@ -68,22 +68,28 @@
     </LinearLayout>
 
     <!-- 약속 목록 -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/recycler_promises"
+    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+        android:id="@+id/swipe_home"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:clipToPadding="false"
-        android:paddingStart="@dimen/screen_padding"
-        android:paddingTop="@dimen/home_list_padding_top"
-        android:paddingEnd="@dimen/screen_padding"
-        android:paddingBottom="@dimen/home_list_padding_bottom"
-        android:visibility="gone"
-        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/home_header"
-        tools:listitem="@layout/item_promise" />
+        app:layout_constraintTop_toBottomOf="@id/home_header">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/recycler_promises"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingStart="@dimen/screen_padding"
+            android:paddingTop="@dimen/home_list_padding_top"
+            android:paddingEnd="@dimen/screen_padding"
+            android:paddingBottom="@dimen/home_list_padding_bottom"
+            android:visibility="gone"
+            app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+            tools:listitem="@layout/item_promise" />
+    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
     <!-- 약속 없을 때 (헤더 아래 남은 공간 세로 가운데) -->
     <include

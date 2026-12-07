@@ -9,6 +9,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.goner.app.R;
 import com.goner.app.common.ConfirmDialog;
@@ -43,6 +44,7 @@ public class HomeFragment extends Fragment {
     private String uid;
     private PromiseAdapter adapter;
     private RecyclerView recycler;
+    private SwipeRefreshLayout swipe;
     private View emptyLayout;
     private View progress;
     private View unreadDot;
@@ -61,6 +63,8 @@ public class HomeFragment extends Fragment {
         progress = view.findViewById(R.id.progress_home);
         unreadDot = view.findViewById(R.id.unread_dot);
         recycler = view.findViewById(R.id.recycler_promises);
+        swipe = view.findViewById(R.id.swipe_home);
+        swipe.setOnRefreshListener(this::load);
 
         adapter = new PromiseAdapter(this::showMenu);
         recycler.setAdapter(adapter);
@@ -129,6 +133,7 @@ public class HomeFragment extends Fragment {
     // 불러오기 끝나면 로딩 숨기고 목록 / 빈 상태 중 하나만 보임
     private void showList(boolean hasItems) {
         progress.setVisibility(View.GONE);
+        swipe.setRefreshing(false);
         recycler.setVisibility(hasItems ? View.VISIBLE : View.GONE);
         emptyLayout.setVisibility(hasItems ? View.GONE : View.VISIBLE);
     }

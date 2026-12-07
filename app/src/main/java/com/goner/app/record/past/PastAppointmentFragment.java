@@ -10,6 +10,7 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.goner.app.R;
 import com.goner.app.ApiClient;
@@ -26,6 +27,9 @@ import java.util.List;
 
 public class PastAppointmentFragment extends Fragment {
 
+    private PastAppointmentAdapter adapter;
+    private SwipeRefreshLayout swipe;
+
     public PastAppointmentFragment() {
         super(R.layout.fragment_past_appointment);
     }
@@ -37,10 +41,11 @@ public class PastAppointmentFragment extends Fragment {
         RecyclerView rvPast = view.findViewById(R.id.rv_past);
         rvPast.setLayoutManager(new LinearLayoutManager(getContext()));
 
-        PastAppointmentAdapter adapter = new PastAppointmentAdapter();
+        adapter = new PastAppointmentAdapter();
         rvPast.setAdapter(adapter);
 
-        loadRecords(adapter);
+        swipe = view.findViewById(R.id.swipe_past);
+        swipe.setOnRefreshListener(this::loadRecords);
 
         adapter.setOnItemClickListener(appointment -> {
             Intent intent = new Intent(requireContext(), RecordDetailActivity.class);
@@ -49,9 +54,16 @@ public class PastAppointmentFragment extends Fragment {
         });
     }
 
-    private void loadRecords(PastAppointmentAdapter adapter) {
+    @Override
+    public void onResume() {
+        super.onResume();
+        loadRecords();
+    }
+
+    public void loadRecords() {
         RadarRepo.get(ApiClient.RECORD_URL + "/list").addOnSuccessListener(result -> {
             if (!isAdded()) return;
+            swipe.setRefreshing(false);
             List<Appointment> list = new ArrayList<>();
             JSONArray records = result.optJSONArray("records");
             if (records != null) {
@@ -70,6 +82,7 @@ public class PastAppointmentFragment extends Fragment {
         }).addOnFailureListener(e -> {
             String error = RadarRepo.errorCode(e);
             if (!isAdded()) return;
+            swipe.setRefreshing(false);
             Toast.makeText(getContext(), "기록을 불러오지 못했어요 (" + error + ")", Toast.LENGTH_SHORT).show();
         });
     }
